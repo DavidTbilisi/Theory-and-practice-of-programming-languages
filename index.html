@@ -1864,46 +1864,6 @@ console.log([] + {});   // "[object Object]"
         function stopAuto() {
             clearInterval(autoTimer);
             autoTimer = null;
-            function toggleGraphView() {
-                const panel = document.getElementById('graphViewPanel');
-                const btn = document.getElementById('graphViewBtn');
-                if (panel.style.display === 'none') {
-                    panel.style.display = 'block';
-                    btn.textContent = '📊 Hide Graph';
-                    renderDerivGraph();
-                } else {
-                    panel.style.display = 'none';
-                    btn.textContent = '📊 Show as Graph';
-                }
-            }
-
-            function renderDerivGraph() {
-                const container = document.getElementById('derivGraphContainer');
-                if (!container) return;
-                const steps = currentExample.steps;
-                container.innerHTML = steps.map((s, i) => {
-                    const isCurrent = i === currentStep;
-                    const isLast = i === steps.length - 1;
-                    // Colorize the sentential form
-                    const formHtml = s.form
-                        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-                        .replace(/&lt;[^&]+&gt;/g, m => `<span style="color:#a78bfa;font-weight:700;">${m}</span>`);
-                    let out = '';
-                    // Arrow + rule label between boxes
-                    if (i > 0 && s.rule) {
-                        out += `<div style="display:flex;flex-direction:column;align-items:center;margin:1px 0;">
-                        <div style="width:2px;height:12px;background:rgba(124,106,247,0.35);"></div>
-                        <div style="background:rgba(249,115,22,0.12);border:1px solid rgba(249,115,22,0.35);border-radius:5px;padding:2px 10px;font-size:0.7rem;color:#f97316;font-family:monospace;max-width:94%;text-align:center;word-break:break-word;">${escHtml(s.rule)}</div>
-                        <div style="color:#7c6af7;font-size:0.85rem;line-height:1;">&#8681;</div>
-                    </div>`;
-                    }
-                    out += `<div onclick="gotoStep(${i})" style="cursor:pointer;border-radius:8px;padding:9px 14px;border:2px solid ${isCurrent ? '#7c6af7' : (isLast ? '#4ade80' : '#2e3248')};background:${isCurrent ? 'rgba(124,106,247,0.13)' : (isLast ? 'rgba(74,222,128,0.06)' : '#0d0f18')};font-family:monospace;font-size:0.84rem;word-break:break-word;transition:border-color 0.15s;">
-                    <span style="color:#8892a4;font-size:0.68rem;margin-right:8px;">${i}.</span>${formHtml}${isLast ? ' <span style="color:#4ade80;font-size:0.8rem;">&#10003;</span>' : ''}
-                </div>`;
-                    return out;
-                }).join('');
-            }
-
             document.getElementById('autoBtn').textContent = '▶ Auto';
         }
 
@@ -1927,12 +1887,10 @@ console.log([] + {});   // "[object Object]"
             container.innerHTML = steps.map((s, i) => {
                 const isCurrent = i === currentStep;
                 const isLast = i === steps.length - 1;
-                // Colorize the sentential form
                 const formHtml = s.form
-                    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
                     .replace(/&lt;[^&]+&gt;/g, m => `<span style="color:#a78bfa;font-weight:700;">${m}</span>`);
                 let out = '';
-                // Arrow + rule label between boxes
                 if (i > 0 && s.rule) {
                     out += `<div style="display:flex;flex-direction:column;align-items:center;margin:1px 0;">
                         <div style="width:2px;height:12px;background:rgba(124,106,247,0.35);"></div>
@@ -1976,7 +1934,7 @@ console.log([] + {});   // "[object Object]"
         // ═══════════════════════════════════════════════════════════
         // PARSE TREE (Canvas)
         // ═══════════════════════════════════════════════════════════
-        // Build cumulative parse-tree step arrays from incremental add lists
+
         function buildTreeSteps(defs) {
             const acc = [];
             let nodes = [];
@@ -1987,63 +1945,100 @@ console.log([] + {});   // "[object Object]"
             return acc;
         }
 
-        // Auto-layout: compute x,y from parent references only (Reingold-Tilford simplified)
         function autoLayoutNodes(nodes, canvasW, canvasH) {
             if (!nodes.length) return nodes;
-        },
-        {
-            title: "A = B * C",
+            const map = {}; const children = {};
+            nodes.forEach(n => { map[n.id] = {...n}; children[n.id] = []; });
+            nodes.forEach(n => { if (n.parent >= 0 && children[n.parent]) children[n.parent].push(n.id); });
+            // BFS to assign depth
+            let root = nodes.find(n => n.parent < 0);
+            if (!root) root = nodes[0];
+            const depth = {}; const queue = [[root.id, 0]];
+            let maxDepth = 0;
+            while (queue.length) {
+                const [id, d] = queue.shift();
+                depth[id] = d;
+                if (d > maxDepth) maxDepth = d;
+                (children[id] || []).forEach(c => queue.push([c, d + 1]));
+            }
+            const yGap = Math.min(75, (canvasH - 60) / (maxDepth + 1));
+            const yStart = 35;
+            // Assign x by leaf ordering
+            let leafIdx = 0;
+            function countLeaves(id) {
+                const ch = children[id] || [];
+                if (ch.length === 0) return 1;
+                let s = 0; ch.forEach(c => s += countLeaves(c)); return s;
+            }
+            const totalLeaves = countLeaves(root.id);
+            const xGap = Math.max(60, (canvasW - 40) / totalLeaves);
+            const xStart = (canvasW - xGap * (totalLeaves - 1)) / 2;
+            function assignX(id) {
+                const ch = children[id] || [];
+                if (ch.length === 0) { map[id].x = xStart + leafIdx * xGap; leafIdx++; return; }
+                ch.forEach(c => assignX(c));
+                const first = map[ch[0]].x, last = map[ch[ch.length - 1]].x;
+                map[id].x = (first + last) / 2;
+            }
+            assignX(root.id);
+            nodes.forEach(n => { map[n.id].y = yStart + depth[n.id] * yGap; });
+            return nodes.map(n => map[n.id]);
+        }
+
+        const TREE_EXAMPLES = [
+            {
+                title: "x = y",
                 steps: buildTreeSteps([
-                    { add: [{ id: 0, label: "<program>", parent: -1, isNT: true }] },
-                    {
-                        add: [{ id: 1, label: "begin", parent: 0, isNT: false }, { id: 2, label: "<stmt>", parent: 0, isNT: true }, { id: 3, label: "end", parent: 0, isNT: false }], rule:
-            while(queue.length) {
-                const add: [{ id: 4, label: "<var>", parent: 2, isNT: true }, { id: 5, label: "=", parent: 2, isNT: false }, { id: 6, label: "<exp>", parent: 2, isNT: true }], rule: "<stmt> → <var> = <exp>"
+                    { add: [{ id:0, label:"<program>", parent:-1, isNT:true }] },
+                    { add: [{ id:1, label:"begin", parent:0, isNT:false }, { id:2, label:"<stmt>", parent:0, isNT:true }, { id:3, label:"end", parent:0, isNT:false }], rule:"<program> → begin <stmt> end" },
+                    { add: [{ id:4, label:"<var>", parent:2, isNT:true }, { id:5, label:"=", parent:2, isNT:false }, { id:6, label:"<exp>", parent:2, isNT:true }], rule:"<stmt> → <var> = <exp>" },
+                    { add: [{ id:7, label:"x", parent:4, isNT:false }], rule:"<var> → x" },
+                    { add: [{ id:8, label:"<var>", parent:6, isNT:true }], rule:"<exp> → <var>" },
+                    { add: [{ id:9, label:"y", parent:8, isNT:false }], rule:"<var> → y  ✅" },
+                ])
             },
-            { add: [{ id: 7, label: "A", parent: 4, isNT: false }], rule: "<var> → A" },
-            { add: [{ id: 8, label: "<var>", parent: 6, isNT: true }, { id: 9, label: "*", parent: 6, isNT: false }, { id: 10, label: "<exp>", parent: 6, isNT: true }], rule: "<exp> → <var> * <exp>" },
-            { add: [{ id: 11, label: "B", parent: 8, isNT: false }], rule: "<var> → B" },
-            { add: [{ id: 12, label: "<var>", parent: 10, isNT: true }], rule: "<exp> → <var>" },
-            { add: [{ id: 13, label: "C", parent: 12, isNT: false }], rule: "<var> → C  ✅" },
-                ]),
-        },
-        {
-            title: "A = B + C ; B = A  (two statements)",
+            {
+                title: "A = B * C",
                 steps: buildTreeSteps([
-                    { add: [{ id: 0, label: "<program>", parent: -1, isNT: true }] },
-                    { add: [{ id: 1, label: "begin", parent: 0, isNT: false }, { id: 2, label: "<stmt_list>", parent: 0, isNT: true }, { id: 3, label: "end", parent: 0, isNT: false }], rule: "<program> → begin <stmt_list> end" },
-                    { add: [{ id: 4, label: "<stmt>", parent: 2, isNT: true }, { id: 5, label: ";", parent: 2, isNT: false }, { id: 6, label: "<stmt_list>", parent: 2, isNT: true }], rule: "<stmt_list> → <stmt> ; <stmt_list>" },
-                    { add: [{ id: 7, label: "<var>", parent: 4, isNT: true }, { id: 8, label: "=", parent: 4, isNT: false }, { id: 9, label: "<exp>", parent: 4, isNT: true }], rule: "<stmt> → <var> = <exp>" },
-                    { add: [{ id: 10, label: "A", parent: 7, isNT: false }], rule: "<var> → A" },
-                    { add: [{ id: 11, label: "<var>", parent: 9, isNT: true }, { id: 12, label: "+", parent: 9, isNT: false }, { id: 13, label: "<var>", parent: 9, isNT: true }], rule: "<exp> → <var> + <var>" },
-                    { add: [{ id: 14, label: "B", parent: 11, isNT: false }], rule: "<var> → B" },
-                    { add: [{ id: 15, label: "C", parent: 13, isNT: false }], rule: "<var> → C  [1st stmt done!]" },
-                    { add: [{ id: 16, label: "<stmt>", parent: 6, isNT: true }], rule: "<stmt_list> → <stmt>" },
-                    { add: [{ id: 17, label: "<var>", parent: 16, isNT: true }, { id: 18, label: "=", parent: 16, isNT: false }, { id: 19, label: "<exp>", parent: 16, isNT: true }], rule: "<stmt> → <var> = <exp>" },
-                    { add: [{ id: 20, label: "B", parent: 17, isNT: false }], rule: "<var> → B" },
-                    { add: [{ id: 21, label: "<var>", parent: 19, isNT: true }], rule: "<exp> → <var>" },
-                    { add: [{ id: 22, label: "A", parent: 21, isNT: false }], rule: "<var> → A  ✅" },
-                ]),
+                    { add: [{ id:0, label:"<program>", parent:-1, isNT:true }] },
+                    { add: [{ id:1, label:"begin", parent:0, isNT:false }, { id:2, label:"<stmt>", parent:0, isNT:true }, { id:3, label:"end", parent:0, isNT:false }], rule:"<program> → begin <stmt> end" },
+                    { add: [{ id:4, label:"<var>", parent:2, isNT:true }, { id:5, label:"=", parent:2, isNT:false }, { id:6, label:"<exp>", parent:2, isNT:true }], rule:"<stmt> → <var> = <exp>" },
+                    { add: [{ id:7, label:"A", parent:4, isNT:false }], rule:"<var> → A" },
+                    { add: [{ id:8, label:"<var>", parent:6, isNT:true }, { id:9, label:"*", parent:6, isNT:false }, { id:10, label:"<exp>", parent:6, isNT:true }], rule:"<exp> → <var> * <exp>" },
+                    { add: [{ id:11, label:"B", parent:8, isNT:false }], rule:"<var> → B" },
+                    { add: [{ id:12, label:"<var>", parent:10, isNT:true }], rule:"<exp> → <var>" },
+                    { add: [{ id:13, label:"C", parent:12, isNT:false }], rule:"<var> → C  ✅" },
+                ])
             },
+            {
+                title: "A = B + C ; B = A  (two statements)",
+                steps: buildTreeSteps([
+                    { add: [{ id:0, label:"<program>", parent:-1, isNT:true }] },
+                    { add: [{ id:1, label:"begin", parent:0, isNT:false }, { id:2, label:"<stmt_list>", parent:0, isNT:true }, { id:3, label:"end", parent:0, isNT:false }], rule:"<program> → begin <stmt_list> end" },
+                    { add: [{ id:4, label:"<stmt>", parent:2, isNT:true }, { id:5, label:";", parent:2, isNT:false }, { id:6, label:"<stmt_list>", parent:2, isNT:true }], rule:"<stmt_list> → <stmt> ; <stmt_list>" },
+                    { add: [{ id:7, label:"<var>", parent:4, isNT:true }, { id:8, label:"=", parent:4, isNT:false }, { id:9, label:"<exp>", parent:4, isNT:true }], rule:"<stmt> → <var> = <exp>" },
+                    { add: [{ id:10, label:"A", parent:7, isNT:false }], rule:"<var> → A" },
+                    { add: [{ id:11, label:"<var>", parent:9, isNT:true }, { id:12, label:"+", parent:9, isNT:false }, { id:13, label:"<var>", parent:9, isNT:true }], rule:"<exp> → <var> + <var>" },
+                    { add: [{ id:14, label:"B", parent:11, isNT:false }], rule:"<var> → B" },
+                    { add: [{ id:15, label:"C", parent:13, isNT:false }], rule:"<var> → C  [1st stmt done!]" },
+                    { add: [{ id:16, label:"<stmt>", parent:6, isNT:true }], rule:"<stmt_list> → <stmt>" },
+                    { add: [{ id:17, label:"<var>", parent:16, isNT:true }, { id:18, label:"=", parent:16, isNT:false }, { id:19, label:"<exp>", parent:16, isNT:true }], rule:"<stmt> → <var> = <exp>" },
+                    { add: [{ id:20, label:"B", parent:17, isNT:false }], rule:"<var> → B" },
+                    { add: [{ id:21, label:"<var>", parent:19, isNT:true }], rule:"<exp> → <var>" },
+                    { add: [{ id:22, label:"A", parent:21, isNT:false }], rule:"<var> → A  ✅" },
+                ])
+            }
         ];
-
-        // placeholder so old reference doesn't break — real data replaced above
-        // (A = B * C stub replaced inline above)
-
 
         function drawTree(step) {
             const canvas = document.getElementById('treeCanvas');
             const ctx = canvas.getContext('2d');
             ctx.clearRect(0, 0, canvas.width, canvas.height);
-
             const treeData = TREE_EXAMPLES[currentTreeExample];
             if (!treeData || !treeData.steps[step]) return;
-
-            // Auto-layout: compute positions from parent links
             const laidOut = autoLayoutNodes(treeData.steps[step].nodes, canvas.width, canvas.height);
             const nodeMap = {};
             laidOut.forEach(n => nodeMap[n.id] = n);
-
             // Draw edges
             ctx.lineWidth = 1.5;
             laidOut.forEach(n => {
@@ -2056,28 +2051,10 @@ console.log([] + {});   // "[object Object]"
                     ctx.stroke();
                 }
             });
-
             // Draw nodes — newest node gets orange highlight
             const newestId = laidOut[laidOut.length - 1].id;
             laidOut.forEach(n => {
                 const isNew = n.id === newestId;
-                ctx.font = 'bold 12px Consolas, monospace';
-                const pad = 10;
-                const w = Math.max(ctx.measureText(n.label).width + pad * 2, 28);
-                const h = 28;
-                const x = n.x - w / 2, y = n.y - h / 2;
-                if (n.isNT) {
-                    ctx.fillStyle = isNew ? 'rgba(247,151,22,0.22)' : 'rgba(124,106,247,0.14)';
-                    ctx.strokeStyle = isNew ? '#f97316' : '#7c6af7';
-                } else {
-                    ctx.fillStyle = 'rgba(74,222,128,0.1)';
-                    ctx.strokeStyle = isNew ? '#f97316' : '#4ade80';
-                }
-                ctx.lineWidth = isNew ? 2 : 1.5;
-                ctx.beginPath();
-                ctx.roundRect(x, y, w, h, 5);
-                ctx.fill(); ctx.stroke();
-                ctx.fillStyle = n.isNT ? (isNew ? '#f97316' : '#a78bfa') : (isNew ? '#f97316' : '#4ade80')
                 ctx.font = 'bold 12px Consolas, monospace';
                 const pad = 10;
                 const w = Math.max(ctx.measureText(n.label).width + pad * 2, 28);
