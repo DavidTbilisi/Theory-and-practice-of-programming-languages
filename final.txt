@@ -1,0 +1,178 @@
+Question N1 Which programming paradigm does C belong to?
+Answer:
+Imperative
+(Question Point) Points Received: 1
+Question N2 What does syntax describe in a programming language?
+Answer:
+The formal rules of writing code
+(Question Point) Points Received: 1
+Question N3 Which formal notation is used to define syntax?
+Answer:
+BNF
+(Question Point) Points Received: 1
+Question N4 How is the bitwise “AND” operation represented in C-like languages?
+Answer:
+~
+(Question Point) Points Received: 0
+Question N5 What is a parser in a compiler?
+Answer:
+A module that checks code for conformity with grammar
+(Question Point) Points Received: 1
+Question N6 What is an abstract machine?
+Answer:
+A theoretical model of computation
+(Question Point) Points Received: 1
+Question N7 What type of error is in the following code?int age = "five";
+Answer:
+Semantic error
+(Question Point) Points Received: 1
+Question N8 A switch statement is used when:
+Answer:
+A single variable can take multiple possible values
+(Question Point) Points Received: 1
+Question N9 The main difference between while and do-while is:
+Answer:
+do-while executes at least once
+(Question Point) Points Received: 1
+Question N10 Strong typing means:
+Answer:
+Illegal type conversions cause an error
+(Question Point) Points Received: 1
+Question N11 Static typing means:
+Answer:
+The type is known at compile time
+(Question Point) Points Received: 1
+Question N12 The difference between Struct and Union:
+Answer:
+In a union all members share the same memory
+(Question Point) Points Received: 1
+Question N13 Haskell is a:
+Answer:
+Pure Functional language
+(Question Point) Points Received: 1
+Question N14 A program in Prolog consists of:
+Answer:
+Facts and rules
+(Question Point) Points Received: 1
+Question N15 What is an immutable object in programming?
+Answer:
+An object whose state cannot be changed after it is created
+(Question Point) Points Received: 1
+Question N16 What is the main difference between stack and heap memory?
+Answer:
+Stack memory stores local variables and function calls, while heap is used for dynamic allocation
+(Question Point) Points Received: 1
+Question N17 What happens if stack memory overflows?
+Answer:
+Stack overflow error occurs, usually crashing the program
+(Question Point) Points Received: 1
+Question N18 Which memory region follows LIFO (Last In, First Out) principle?
+Answer:
+Stack
+(Question Point) Points Received: 1
+Question N19 What is an array in programming?
+Answer:
+A collection of elements of the same type stored in contiguous memory
+(Question Point) Points Received: 1
+Question N20 What is the index of the first element in most programming languages?
+Answer:
+0
+(Question Point) Points Received: 1
+Question N21 Write a program that prints the numbers from 1 to 10 inclusive. Create the loop in a way that does not use loop operators (for, while …) or recursion
+Answer:
+#include
+using namespace std;
+
+int main() {
+    int i = 1;
+
+start:
+    cout << i << \" \";
+    i++;
+
+    if (i <= 10)
+        goto start;
+
+    return 0;
+}
+
+5.0 (Question Point) Points Received: Not Checked
+Question N22 Write a program that determines whether a number is even or odd. It is required to determine the number’s parity using bitwise operators.
+Answer:
+#include
+using namespace std;
+
+int main() {
+    int num;
+
+    cout << \"Enter a number: \";
+    cin >> num;
+
+    if (num & 1)
+        cout << \"The number is Odd.\" << endl;
+    else
+        cout << \"The number is Even.\" << endl;
+
+    return 0;
+}
+
+5.0 (Question Point) Points Received: Not Checked
+Question N23 Write a program that:1.    Declares an array of integers with size n (user input).2.    Fills the array with user-provided values.3.    Finds and prints the largest number in the array.4.    Do not use built-in functions. Write all necessary functions from scratch.
+Answer:
+#include
+using namespace std;
+
+int findLargest(int arr[], int n) {
+    int largest = arr[0];  
+
+    for (int i = 1; i < n; i++) {
+        if (arr[i] > largest) {
+            largest = arr[i];
+        }
+    }
+
+    return largest;
+}
+
+int main() {
+    int n;
+
+    cout << \"Enter the number of elements: \";
+    cin >> n;
+
+    int arr[n];
+
+    cout << \"Enter \" << n << \" integers:\" << endl;
+    for (int i = 0; i < n; i++) {
+        cin >> arr[i];
+    }
+
+    int largest = findLargest(arr, n);
+    cout << \"The largest number in the array is: \" << largest << endl;
+
+    return 0;
+}
+
+5.0 (Question Point) Points Received: Not Checked
+Question N24 Write a recursive function that:1.    Calculates the factorial of a given non-negative integer n.2.    Reads the number n from the user and prints the factorial.
+Answer:
+#include
+using namespace std;
+
+long long factorial(int n) {
+    if (n == 0 || n == 1)
+        return 1;
+    else
+        return n * factorial(n - 1);
+}
+
+int main() {
+    int n;
+    
+    cout << \"Enter a non-negative integer: \";
+    cin >> n;
+
+    cout << \"Factorial of \" << n << \" is: \" << factorial(n) << endl;
+
+    return 0;
+}

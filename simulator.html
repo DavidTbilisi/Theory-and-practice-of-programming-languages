@@ -1,0 +1,2252 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PL Theory — Interactive Simulator</title>
+    <style>
+        :root {
+            --bg: #0f1117;
+            --surface: #1a1d27;
+            --surface2: #232638;
+            --border: #2e3248;
+            --accent: #7c6af7;
+            --accent2: #5eead4;
+            --accent3: #f97316;
+            --text: #e2e8f0;
+            --muted: #8892a4;
+            --green: #4ade80;
+            --red: #f87171;
+            --yellow: #facc15;
+            --nonterminal: #a78bfa;
+            --terminal: #4ade80;
+            --rule-highlight: #f97316;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            min-height: 100vh;
+        }
+
+        /* NAV */
+        nav {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding: 0 24px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            flex-wrap: wrap;
+        }
+
+        nav h1 {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--accent);
+            padding: 14px 16px 14px 0;
+            border-right: 1px solid var(--border);
+            margin-right: 8px;
+            white-space: nowrap;
+        }
+
+        .tab {
+            padding: 14px 16px;
+            cursor: pointer;
+            color: var(--muted);
+            font-size: 0.85rem;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        .tab:hover {
+            color: var(--text);
+        }
+
+        .tab.active {
+            color: var(--accent);
+            border-bottom-color: var(--accent);
+        }
+
+        /* SECTIONS */
+        .section {
+            display: none;
+            padding: 24px;
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        /* CARDS */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 16px;
+        }
+
+        .card h2 {
+            font-size: 1.1rem;
+            color: var(--accent2);
+            margin-bottom: 12px;
+        }
+
+        .card h3 {
+            font-size: 0.95rem;
+            color: var(--accent);
+            margin-bottom: 8px;
+        }
+
+        /* GRID */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 16px;
+        }
+
+        @media(max-width:700px) {
+
+            .grid-2,
+            .grid-3 {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* CODE / MONOSPACE */
+        .mono {
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 0.9rem;
+        }
+
+        .code-block {
+            background: #0d0f18;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 14px 16px;
+            font-family: 'Consolas', monospace;
+            font-size: 0.88rem;
+            line-height: 1.7;
+            overflow-x: auto;
+        }
+
+        .nt {
+            color: var(--nonterminal);
+            font-weight: 600;
+        }
+
+        /* nonterminal */
+        .t {
+            color: var(--terminal);
+        }
+
+        /* terminal */
+        .kw {
+            color: var(--accent3);
+            font-weight: 600;
+        }
+
+        /* keyword */
+        .hl {
+            background: rgba(247, 151, 22, 0.25);
+            border-radius: 3px;
+            outline: 2px solid var(--accent3);
+            color: var(--accent3);
+            font-weight: 700;
+        }
+
+        /* DERIVATION */
+        .deriv-box {
+            background: #0d0f18;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 20px;
+            min-height: 80px;
+            font-family: monospace;
+            font-size: 1rem;
+            line-height: 1.6;
+            word-break: break-word;
+        }
+
+        .deriv-step-line {
+            padding: 6px 10px;
+            border-radius: 6px;
+            margin: 2px 0;
+            transition: background 0.3s;
+        }
+
+        .deriv-step-line.current {
+            background: rgba(124, 106, 247, 0.15);
+            border-left: 3px solid var(--accent);
+        }
+
+        .rule-box {
+            background: rgba(94, 234, 212, 0.08);
+            border: 1px solid rgba(94, 234, 212, 0.3);
+            border-radius: 8px;
+            padding: 12px 16px;
+            margin: 12px 0;
+            font-size: 0.9rem;
+        }
+
+        .rule-box .label {
+            color: var(--accent2);
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 4px;
+        }
+
+        .step-counter {
+            font-size: 0.8rem;
+            color: var(--muted);
+        }
+
+        /* BUTTONS */
+        .btn {
+            padding: 8px 18px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-size: 0.88rem;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #6a58e8;
+        }
+
+        .btn-secondary {
+            background: var(--surface2);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            background: var(--border);
+        }
+
+        .btn-green {
+            background: #166534;
+            color: #4ade80;
+            border: 1px solid #166534;
+        }
+
+        .btn-green:hover {
+            background: #14532d;
+        }
+
+        .btn-red {
+            background: #7f1d1d;
+            color: #fca5a5;
+            border: 1px solid #7f1d1d;
+        }
+
+        .btn-disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+            margin: 14px 0;
+        }
+
+        /* BADGES */
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-size: 0.72rem;
+            font-weight: 600;
+        }
+
+        .badge-purple {
+            background: rgba(124, 106, 247, 0.2);
+            color: var(--accent);
+        }
+
+        .badge-green {
+            background: rgba(74, 222, 128, 0.15);
+            color: var(--green);
+        }
+
+        .badge-orange {
+            background: rgba(249, 115, 22, 0.15);
+            color: var(--accent3);
+        }
+
+        .badge-teal {
+            background: rgba(94, 234, 212, 0.15);
+            color: var(--accent2);
+        }
+
+        .badge-red {
+            background: rgba(248, 113, 113, 0.15);
+            color: var(--red);
+        }
+
+        /* PARSE TREE */
+        .tree {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0;
+        }
+
+        .tree-level {
+            display: flex;
+            justify-content: center;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin: 4px 0;
+        }
+
+        .tree-node {
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-family: monospace;
+            font-size: 0.82rem;
+            border: 1px solid;
+            white-space: nowrap;
+        }
+
+        .tree-node.nt-node {
+            background: rgba(124, 106, 247, 0.15);
+            border-color: rgba(124, 106, 247, 0.4);
+            color: var(--nonterminal);
+        }
+
+        .tree-node.t-node {
+            background: rgba(74, 222, 128, 0.1);
+            border-color: rgba(74, 222, 128, 0.3);
+            color: var(--terminal);
+        }
+
+        .tree-node.hl-node {
+            background: rgba(247, 151, 22, 0.2);
+            border-color: var(--accent3);
+            color: var(--accent3);
+        }
+
+        .tree-connector {
+            text-align: center;
+            color: var(--muted);
+            font-size: 0.75rem;
+        }
+
+        /* QUIZ */
+        .quiz-option {
+            padding: 10px 14px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            margin: 6px 0;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .quiz-option:hover {
+            border-color: var(--accent);
+            background: rgba(124, 106, 247, 0.08);
+        }
+
+        .quiz-option.correct {
+            border-color: var(--green);
+            background: rgba(74, 222, 128, 0.1);
+            color: var(--green);
+        }
+
+        .quiz-option.wrong {
+            border-color: var(--red);
+            background: rgba(248, 113, 113, 0.1);
+            color: var(--red);
+        }
+
+        .quiz-option.disabled {
+            pointer-events: none;
+        }
+
+        .quiz-explanation {
+            background: rgba(94, 234, 212, 0.07);
+            border-left: 3px solid var(--accent2);
+            padding: 10px 14px;
+            border-radius: 0 8px 8px 0;
+            margin-top: 10px;
+            font-size: 0.88rem;
+            color: var(--accent2);
+            display: none;
+        }
+
+        .quiz-explanation.show {
+            display: block;
+        }
+
+        .progress-bar {
+            height: 6px;
+            background: var(--border);
+            border-radius: 3px;
+            margin-bottom: 16px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), var(--accent2));
+            border-radius: 3px;
+            transition: width 0.4s;
+        }
+
+        /* MEMORY DIAGRAM */
+        .mem-diagram {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin: 12px 0;
+        }
+
+        .mem-col {
+            flex: 1;
+            min-width: 160px;
+        }
+
+        .mem-col h4 {
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--muted);
+            margin-bottom: 8px;
+        }
+
+        .mem-cell {
+            padding: 7px 12px;
+            border: 1px solid var(--border);
+            margin: 2px 0;
+            border-radius: 6px;
+            font-family: monospace;
+            font-size: 0.82rem;
+            background: var(--surface2);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .mem-cell:hover {
+            border-color: var(--accent);
+        }
+
+        .mem-cell.stack {
+            border-left: 3px solid var(--accent);
+        }
+
+        .mem-cell.heap {
+            border-left: 3px solid var(--accent2);
+        }
+
+        .mem-cell.active-cell {
+            background: rgba(124, 106, 247, 0.15);
+            border-color: var(--accent);
+        }
+
+        /* SELECT */
+        select {
+            background: var(--surface2);
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 7px 12px;
+            font-size: 0.88rem;
+            cursor: pointer;
+        }
+
+        select:focus {
+            outline: 1px solid var(--accent);
+        }
+
+        /* INFO BOX */
+        .info {
+            background: rgba(94, 234, 212, 0.07);
+            border: 1px solid rgba(94, 234, 212, 0.2);
+            border-radius: 8px;
+            padding: 12px 16px;
+            font-size: 0.88rem;
+            color: var(--accent2);
+            margin: 10px 0;
+        }
+
+        .warn {
+            background: rgba(249, 115, 22, 0.07);
+            border: 1px solid rgba(249, 115, 22, 0.2);
+            border-radius: 8px;
+            padding: 12px 16px;
+            font-size: 0.88rem;
+            color: var(--accent3);
+            margin: 10px 0;
+        }
+
+        /* STEP HISTORY */
+        .history-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .history-list::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .history-list::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 3px;
+        }
+
+        /* ANIMATIONS */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(6px)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0)
+            }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.3s ease;
+        }
+
+        /* PARADIGM CARDS */
+        .paradigm-card {
+            border-radius: 10px;
+            padding: 16px;
+            border: 1px solid;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .paradigm-card:hover {
+            transform: translateY(-2px);
+        }
+
+        .paradigm-card h3 {
+            margin-bottom: 6px;
+        }
+
+        .paradigm-card p {
+            font-size: 0.83rem;
+            color: var(--muted);
+            line-height: 1.5;
+        }
+
+        .paradigm-card .lang-tags {
+            margin-top: 10px;
+            display: flex;
+            gap: 4px;
+            flex-wrap: wrap;
+        }
+
+        /* TOOLTIP */
+        [data-tip] {
+            position: relative;
+            cursor: help;
+            border-bottom: 1px dashed var(--muted);
+        }
+
+        [data-tip]:hover::after {
+            content: attr(data-tip);
+            position: absolute;
+            bottom: 125%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1e2130;
+            border: 1px solid var(--border);
+            color: var(--text);
+            font-size: 0.78rem;
+            padding: 6px 10px;
+            border-radius: 6px;
+            white-space: nowrap;
+            z-index: 100;
+            pointer-events: none;
+            max-width: 260px;
+            white-space: normal;
+        }
+    </style>
+</head>
+
+<body>
+
+    <nav>
+        <h1>🧠 PL Theory</h1>
+        <div class="tab active" onclick="showTab('derivation')">⚙ Derivation</div>
+        <div class="tab" onclick="showTab('grammar')">📐 Grammar</div>
+        <div class="tab" onclick="showTab('parsetree')">🌳 Parse Tree</div>
+        <div class="tab" onclick="showTab('paradigms')">🧩 Paradigms</div>
+        <div class="tab" onclick="showTab('types')">🏷 Type Systems</div>
+        <div class="tab" onclick="showTab('memory')">💾 Memory</div>
+        <div class="tab" onclick="showTab('quiz')">❓ Quiz</div>
+    </nav>
+
+    <!-- ═══════════════════════════════════════════════════════════
+     DERIVATION TAB
+═══════════════════════════════════════════════════════════ -->
+    <div id="tab-derivation" class="section active">
+        <div class="card">
+            <h2>Leftmost Derivation Simulator</h2>
+            <p style="color:var(--muted);font-size:0.88rem;margin-bottom:14px;">
+                Grammar rules are applied left-to-right. Each step replaces the <span class="nt">leftmost
+                    nonterminal</span>
+                with one of its production rules, until only <span class="t">terminals</span> remain.
+            </p>
+
+            <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:16px;">
+                <label style="font-size:0.88rem;color:var(--muted);">Example:</label>
+                <select id="exampleSelect" onchange="loadExample()">
+                    <option value="0">📝 A = B*(A+C) ; A=B (from class photo)</option>
+                    <option value="1">📝 A = B+C ; B = A-C ; C = B (from class photo)</option>
+                    <option value="2">🔧 void myFunction(string name){...} (C++ function)</option>
+                    <option value="3">🔢 Simple: x = y</option>
+                </select>
+                <button class="btn btn-secondary" onclick="resetDerivation()">↺ Reset</button>
+                <button class="btn btn-secondary" id="autoBtn" onclick="toggleAuto()">▶ Auto</button>
+            </div>
+
+            <!-- Current sentential form display -->
+            <div style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
+                <span style="font-size:0.8rem;color:var(--muted);">Current sentential form:</span>
+                <span class="step-counter" id="stepCounter">Step 0 / 0</span>
+            </div>
+            <div class="deriv-box" id="derivDisplay">
+                <span class="muted">Select an example and press Next →</span>
+            </div>
+
+            <!-- Rule applied -->
+            <div class="rule-box" id="ruleBox" style="display:none;">
+                <div class="label">Rule applied at this step</div>
+                <div id="ruleText" class="mono"></div>
+            </div>
+
+            <!-- Explanation -->
+            <div class="info" id="derivExplain" style="display:none;"></div>
+
+            <!-- Controls -->
+            <div class="controls">
+                <button class="btn btn-secondary" id="btnPrev" onclick="prevStep()" disabled>← Prev</button>
+                <button class="btn btn-primary" id="btnNext" onclick="nextStep()">Next →</button>
+                <button class="btn btn-secondary" onclick="gotoStep(0)">⏮ Start</button>
+                <button class="btn btn-secondary" onclick="gotoStep(currentExample.steps.length-1)">⏭ End</button>
+            </div>
+
+            <!-- Full step list -->
+            <details style="margin-top:16px;">
+                <summary style="cursor:pointer;font-size:0.88rem;color:var(--muted);padding:6px;">📋 Show all derivation
+                    steps</summary>
+                <div class="history-list" id="allSteps" style="margin-top:10px;"></div>
+            </details>
+        </div>
+
+        <!-- Grammar for selected example -->
+        <div class="card">
+            <h2>Grammar Used in This Example</h2>
+            <div id="grammarDisplay" class="code-block"></div>
+        </div>
+
+        <!-- Legend -->
+        <div class="grid-2">
+            <div class="card">
+                <h3>Legend</h3>
+                <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;font-size:0.88rem;">
+                    <div><span class="nt">&lt;nonterminal&gt;</span> — can still be replaced by a rule</div>
+                    <div><span class="t">terminal</span> — final symbol, cannot be replaced</div>
+                    <div><span class="hl">&lt;highlighted&gt;</span> — the nonterminal being replaced <em>this step</em></div>
+                </div>
+            </div>
+            <div class="card">
+                <h3>What is Leftmost Derivation?</h3>
+                <p style="font-size:0.85rem;color:var(--muted);line-height:1.6;">
+                    Start from <span class="nt">&lt;program&gt;</span>. Always replace the <strong>leftmost</strong>
+                    nonterminal first. Keep applying rules until the string contains only terminals.
+                    This is exactly what a <span data-tip="A parser reads tokens and verifies/builds the grammar structure">parser</span> does when it validates your code against a grammar.
+                </p>
+            </div>
+        </div>
+
+        <!-- ── DEEP EXPLANATION BLOCK ── -->
+        <div class="card" style="border-color:var(--accent);">
+            <h2 style="margin-bottom:18px;">📖 Deep Explanation — Leftmost Derivation</h2>
+
+            <!-- KEY TERMS -->
+            <h3 style="margin-bottom:10px;color:var(--accent2);">Key Definitions</h3>
+            <div class="grid-2" style="gap:10px;margin-bottom:20px;">
+                <div style="background:var(--surface2);border-radius:10px;padding:14px;border-left:3px solid var(--nonterminal);">
+                    <div style="font-size:0.72rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:5px;">Grammar</div>
+                    <div style="font-size:0.88rem;line-height:1.6;">A set of <strong>rules (productions)</strong> that describe what sentences a language allows. Written in BNF. Like a recipe book — each rule says "this thing can be made from these ingredients."</div>
+                </div>
+                <div style="background:var(--surface2);border-radius:10px;padding:14px;border-left:3px solid var(--nonterminal);">
+                    <div style="font-size:0.72rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:5px;">Nonterminal</div>
+                    <div style="font-size:0.88rem;line-height:1.6;">Written as <span class="nt">&lt;name&gt;</span>. A <strong>placeholder</strong> that must still be expanded. Think of it as a category: <span class="nt">&lt;var&gt;</span> means "some variable", not a specific one yet.</div>
+                </div>
+                <div style="background:var(--surface2);border-radius:10px;padding:14px;border-left:3px solid var(--terminal);">
+                    <div style="font-size:0.72rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:5px;">Terminal</div>
+                    <div style="font-size:0.88rem;line-height:1.6;">An <strong>actual token</strong> — a real symbol in the final code. <span class="t">begin</span>, <span class="t">A</span>, <span class="t">=</span>, <span class="t">;</span> are all terminals. They cannot be expanded further. <em>Terminal = the end of the road.</em></div>
+                </div>
+                <div style="background:var(--surface2);border-radius:10px;padding:14px;border-left:3px solid var(--accent2);">
+                    <div style="font-size:0.72rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:5px;">Sentential Form</div>
+                    <div style="font-size:0.88rem;line-height:1.6;">Any string produced <strong>during</strong> a derivation. It can contain both nonterminals and terminals. The start symbol is a sentential form; the final sentence (all terminals) is one too.</div>
+                </div>
+                <div style="background:var(--surface2);border-radius:10px;padding:14px;border-left:3px solid var(--accent);">
+                    <div style="font-size:0.72rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:5px;">Production Rule</div>
+                    <div style="font-size:0.88rem;line-height:1.6;">Written as <code class="mono" style="font-size:0.82rem;"><span class="nt">&lt;X&gt;</span> → something</code>. It says: "nonterminal X <strong>can become</strong> this." Multiple alternatives are separated by <span style="color:var(--yellow);">|</span> (OR).</div>
+                </div>
+                <div style="background:var(--surface2);border-radius:10px;padding:14px;border-left:3px solid var(--accent3);">
+                    <div style="font-size:0.72rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:5px;">Derivation</div>
+                    <div style="font-size:0.88rem;line-height:1.6;">The <strong>sequence of steps</strong> from start symbol to a final sentence. Each step applies exactly one production rule to replace one nonterminal. Denoted <span style="color:var(--yellow);">⇒</span> (derives).</div>
+                </div>
+            </div>
+
+            <!-- THE ALGORITHM -->
+            <h3 style="margin-bottom:10px;color:var(--accent2);">The Algorithm — Step by Step</h3>
+            <div style="background:var(--surface2);border-radius:10px;padding:16px;margin-bottom:20px;">
+                <div style="display:flex;flex-direction:column;gap:10px;">
+                    <div style="display:flex;gap:14px;align-items:flex-start;">
+                        <div style="background:var(--accent);color:white;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.82rem;flex-shrink:0;">1</div>
+                        <div style="font-size:0.88rem;line-height:1.6;"><strong>Start</strong> with the grammar's start symbol (usually <span class="nt">&lt;program&gt;</span>). This is your first sentential form.</div>
+                    </div>
+                    <div style="display:flex;gap:14px;align-items:flex-start;">
+                        <div style="background:var(--accent);color:white;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.82rem;flex-shrink:0;">2</div>
+                        <div style="font-size:0.88rem;line-height:1.6;"><strong>Find</strong> the <em>leftmost</em> nonterminal in the current sentential form — scan left to right, take the first <span class="nt">&lt;angle bracket&gt;</span> you encounter.</div>
+                    </div>
+                    <div style="display:flex;gap:14px;align-items:flex-start;">
+                        <div style="background:var(--accent);color:white;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.82rem;flex-shrink:0;">3</div>
+                        <div style="font-size:0.88rem;line-height:1.6;"><strong>Choose</strong> a production rule for that nonterminal (e.g. <span class="nt">&lt;exp&gt;</span> → <span class="nt">&lt;var&gt;</span> * <span class="nt">&lt;exp&gt;</span>). Replace the nonterminal with the rule's right-hand side.</div>
+                    </div>
+                    <div style="display:flex;gap:14px;align-items:flex-start;">
+                        <div style="background:var(--accent);color:white;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.82rem;flex-shrink:0;">4</div>
+                        <div style="font-size:0.88rem;line-height:1.6;"><strong>Repeat</strong> steps 2–3 until no nonterminals remain. The result is a valid sentence in the language.</div>
+                    </div>
+                    <div style="display:flex;gap:14px;align-items:flex-start;">
+                        <div style="background:var(--green);color:#052e16;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.82rem;flex-shrink:0;">✓</div>
+                        <div style="font-size:0.88rem;line-height:1.6;"><strong>Done</strong> when all symbols are terminals. The string is in the language defined by the grammar.</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MNEMONICS -->
+            <h3 style="margin-bottom:10px;color:var(--accent2);">Mnemonics — How to Remember</h3>
+            <div class="grid-2" style="gap:10px;margin-bottom:20px;">
+                <div style="background:rgba(124,106,247,0.08);border:1px solid rgba(124,106,247,0.25);border-radius:10px;padding:14px;">
+                    <div style="font-size:1.1rem;margin-bottom:6px;">🌅 "Sun rises in the East"</div>
+                    <div style="font-size:0.85rem;color:var(--muted);line-height:1.6;">Just like you read — <strong>left to right</strong>. Always expand the first (leftmost) unexpanded symbol you see. Never skip ahead.</div>
+                </div>
+                <div style="background:rgba(94,234,212,0.08);border:1px solid rgba(94,234,212,0.25);border-radius:10px;padding:14px;">
+                    <div style="font-size:1.1rem;margin-bottom:6px;">🧅 "Peeling an Onion"</div>
+                    <div style="font-size:0.85rem;color:var(--muted);line-height:1.6;">Each derivation step peels one layer. The outer structure comes first (<span class="nt">&lt;program&gt;</span> → begin…end), then inner details fill in one by one.</div>
+                </div>
+                <div style="background:rgba(74,222,128,0.08);border:1px solid rgba(74,222,128,0.25);border-radius:10px;padding:14px;">
+                    <div style="font-size:1.1rem;margin-bottom:6px;">🎭 "Nonterminals are Actors, Terminals are Stage Props"</div>
+                    <div style="font-size:0.85rem;color:var(--muted);line-height:1.6;"><span class="nt">&lt;nonterminal&gt;</span> = still in costume, playing a role, will be replaced. <span class="t">terminal</span> = a real object on stage, final, cannot change.</div>
+                </div>
+                <div style="background:rgba(249,115,22,0.08);border:1px solid rgba(249,115,22,0.25);border-radius:10px;padding:14px;">
+                    <div style="font-size:1.1rem;margin-bottom:6px;">📋 "To-Do List"</div>
+                    <div style="font-size:0.85rem;color:var(--muted);line-height:1.6;">A sentential form is a to-do list. <span class="nt">&lt;nonterminals&gt;</span> are unchecked tasks. Each derivation step checks off exactly one item — always the leftmost unchecked one.</div>
+                </div>
+                <div style="background:rgba(250,204,21,0.08);border:1px solid rgba(250,204,21,0.25);border-radius:10px;padding:14px;">
+                    <div style="font-size:1.1rem;margin-bottom:6px;">🔤 "NT = Not Terminal = Not done yet"</div>
+                    <div style="font-size:0.85rem;color:var(--muted);line-height:1.6;">NT = NonTerminal = <strong>N</strong>ot <strong>T</strong>erminated = still needs work. Terminal = terminated = finished = leaf of the parse tree.</div>
+                </div>
+                <div style="background:rgba(248,113,113,0.08);border:1px solid rgba(248,113,113,0.25);border-radius:10px;padding:14px;">
+                    <div style="font-size:1.1rem;margin-bottom:6px;">⇒ "Arrow = Becomes"</div>
+                    <div style="font-size:0.85rem;color:var(--muted);line-height:1.6;">Read <code>A ⇒ B</code> as "A <em>becomes</em> B in one step." Read <code>A ⇒* B</code> as "A <em>eventually becomes</em> B in zero or more steps."</div>
+                </div>
+            </div>
+
+            <!-- LEFTMOST vs RIGHTMOST -->
+            <h3 style="margin-bottom:10px;color:var(--accent2);">Leftmost vs Rightmost Derivation</h3>
+            <div class="grid-2" style="gap:10px;margin-bottom:20px;">
+                <div style="background:var(--surface2);border-radius:10px;padding:14px;border-top:2px solid var(--accent);">
+                    <div style="color:var(--accent);font-weight:700;margin-bottom:8px;">Leftmost Derivation (LMD)</div>
+                    <ul style="font-size:0.85rem;color:var(--muted);line-height:2;margin-left:14px;">
+                        <li>Always expand the <strong>leftmost</strong> nonterminal</li>
+                        <li>Reads like how you parse text: left → right</li>
+                        <li>Used by <strong>top-down parsers</strong> (LL parsers)</li>
+                        <li>Example: LL(1) parsers, recursive descent parsers</li>
+                    </ul>
+                    <div class="code-block" style="margin-top:10px;font-size:0.78rem;">
+                        <span class="nt">&lt;S&gt;</span> ⇒ <span class="hl">&lt;A&gt;</span> + <span class="nt">&lt;B&gt;</span>  ← expand leftmost<br>
+                        &nbsp;&nbsp;&nbsp;&nbsp;⇒ x + <span class="hl">&lt;B&gt;</span>          ← expand leftmost<br>
+                        &nbsp;&nbsp;&nbsp;&nbsp;⇒ x + y
+                    </div>
+                </div>
+                <div style="background:var(--surface2);border-radius:10px;padding:14px;border-top:2px solid var(--accent2);">
+                    <div style="color:var(--accent2);font-weight:700;margin-bottom:8px;">Rightmost Derivation (RMD)</div>
+                    <ul style="font-size:0.85rem;color:var(--muted);line-height:2;margin-left:14px;">
+                        <li>Always expand the <strong>rightmost</strong> nonterminal</li>
+                        <li>Constructs the parse tree from right to left</li>
+                        <li>Used by <strong>bottom-up parsers</strong> (LR parsers)</li>
+                        <li>Example: LALR(1) parsers, yacc/bison tools</li>
+                    </ul>
+                    <div class="code-block" style="margin-top:10px;font-size:0.78rem;">
+                        <span class="nt">&lt;S&gt;</span> ⇒ <span class="nt">&lt;A&gt;</span> + <span class="hl">&lt;B&gt;</span>  ← expand rightmost<br>
+                        &nbsp;&nbsp;&nbsp;&nbsp;⇒ <span class="hl">&lt;A&gt;</span> + y          ← expand rightmost<br>
+                        &nbsp;&nbsp;&nbsp;&nbsp;⇒ x + y
+                    </div>
+                </div>
+            </div>
+            <div class="info">
+                <strong>Key insight:</strong> Both LMD and RMD produce the <em>same parse tree</em> for an unambiguous grammar — they just build it in a different order. An <strong>ambiguous grammar</strong> is one where the same string has <em>more than one</em> parse tree (different derivation orders lead to structurally different trees).
+            </div>
+
+            <!-- NOTATION QUICK REF -->
+            <h3 style="margin-bottom:10px;margin-top:20px;color:var(--accent2);">Notation Quick Reference</h3>
+            <div style="overflow-x:auto;">
+                <table style="width:100%;border-collapse:collapse;font-size:0.85rem;">
+                    <thead>
+                        <tr style="border-bottom:1px solid var(--border);">
+                            <th style="padding:8px 12px;text-align:left;color:var(--muted);">Symbol</th>
+                            <th style="padding:8px 12px;text-align:left;color:var(--muted);">Read as</th>
+                            <th style="padding:8px 12px;text-align:left;color:var(--muted);">Meaning</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr style="border-bottom:1px solid var(--border)22;">
+                            <td style="padding:8px 12px;font-family:monospace;color:var(--yellow);">→</td>
+                            <td style="padding:8px 12px;">"can be replaced by"</td>
+                            <td style="padding:8px 12px;color:var(--muted);">Production rule. <span class="nt">&lt;A&gt;</span> → xyz means nonterminal A can become xyz.</td>
+                        </tr>
+                        <tr style="border-bottom:1px solid var(--border)22;">
+                            <td style="padding:8px 12px;font-family:monospace;color:var(--yellow);">⇒</td>
+                            <td style="padding:8px 12px;">"directly derives"</td>
+                            <td style="padding:8px 12px;color:var(--muted);">One derivation step. α ⇒ β means β is obtained from α by applying one production.</td>
+                        </tr>
+                        <tr style="border-bottom:1px solid var(--border)22;">
+                            <td style="padding:8px 12px;font-family:monospace;color:var(--yellow);">⇒*</td>
+                            <td style="padding:8px 12px;">"derives (in 0+ steps)"</td>
+                            <td style="padding:8px 12px;color:var(--muted);">Zero or more derivation steps. Used to say "this sentence is in the language."</td>
+                        </tr>
+                        <tr style="border-bottom:1px solid var(--border)22;">
+                            <td style="padding:8px 12px;font-family:monospace;color:var(--yellow);">|</td>
+                            <td style="padding:8px 12px;">"or"</td>
+                            <td style="padding:8px 12px;color:var(--muted);">Separates alternatives. <span class="nt">&lt;A&gt;</span> → x | y means A can become x OR y.</td>
+                        </tr>
+                        <tr style="border-bottom:1px solid var(--border)22;">
+                            <td style="padding:8px 12px;font-family:monospace;color:var(--nonterminal);">&lt;name&gt;</td>
+                            <td style="padding:8px 12px;">"nonterminal name"</td>
+                            <td style="padding:8px 12px;color:var(--muted);">Angle brackets signal a nonterminal — a placeholder not yet resolved to real code.</td>
+                        </tr>
+                        <tr>
+                            <td style="padding:8px 12px;font-family:monospace;color:var(--terminal);">word</td>
+                            <td style="padding:8px 12px;">"terminal / token"</td>
+                            <td style="padding:8px 12px;color:var(--muted);">A literal symbol in the final program. Cannot be expanded. Leaf of the parse tree.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════
+     GRAMMAR TAB
+═══════════════════════════════════════════════════════════ -->
+    <div id="tab-grammar" class="section">
+        <div class="card">
+            <h2>BNF Grammar — Interactive Reference</h2>
+            <p style="color:var(--muted);font-size:0.88rem;margin-bottom:16px;">
+                <span
+                    data-tip="Backus-Naur Form — invented by John Backus and Peter Naur to formally describe ALGOL 60">BNF</span>
+                defines a language's syntax. Click any rule to see what it means and example sentences it generates.
+            </p>
+
+            <div class="grid-2">
+                <!-- Rule list -->
+                <div>
+                    <h3 style="margin-bottom:10px;">Production Rules</h3>
+                    <div id="ruleList"></div>
+                </div>
+                <!-- Detail panel -->
+                <div>
+                    <div class="card" style="background:var(--surface2);border-color:var(--accent);" id="ruleDetail">
+                        <h3>Click a rule to explore it</h3>
+                        <p style="color:var(--muted);font-size:0.85rem;margin-top:8px;">Select any production rule on
+                            the left to see its explanation, alternatives, and example strings it can generate.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>BNF Notation Cheatsheet</h2>
+            <div class="grid-3">
+                <div style="font-size:0.85rem;">
+                    <div style="color:var(--accent2);font-weight:600;margin-bottom:8px;">Symbols</div>
+                    <div style="margin-bottom:4px;"><code class="nt">&lt;name&gt;</code> = nonterminal</div>
+                    <div style="margin-bottom:4px;"><code class="t">word</code> = terminal</div>
+                    <div style="margin-bottom:4px;"><code style="color:var(--yellow);">→</code> = "can be replaced by"
+                    </div>
+                    <div style="margin-bottom:4px;"><code style="color:var(--yellow);">|</code> = OR (alternative)</div>
+                </div>
+                <div style="font-size:0.85rem;">
+                    <div style="color:var(--accent2);font-weight:600;margin-bottom:8px;">Example Rule</div>
+                    <code
+                        class="mono"><span class="nt">&lt;stmt&gt;</span> → <span class="nt">&lt;var&gt;</span> = <span class="nt">&lt;exp&gt;</span></code>
+                    <p style="color:var(--muted);margin-top:8px;line-height:1.5;">A statement can be: a variable, then
+                        =, then an expression.</p>
+                </div>
+                <div style="font-size:0.85rem;">
+                    <div style="color:var(--accent2);font-weight:600;margin-bottom:8px;">Recursion</div>
+                    <code
+                        class="mono"><span class="nt">&lt;stmt_list&gt;</span> → <span class="nt">&lt;stmt&gt;</span> ; <span class="nt">&lt;stmt_list&gt;</span> | <span class="nt">&lt;stmt&gt;</span></code>
+                    <p style="color:var(--muted);margin-top:8px;line-height:1.5;">Rules can refer to themselves — this
+                        is how grammar generates infinite sentences.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════
+     PARSE TREE TAB
+═══════════════════════════════════════════════════════════ -->
+    <div id="tab-parsetree" class="section">
+        <div class="card">
+            <h2>Parse Tree Builder</h2>
+            <p style="color:var(--muted);font-size:0.88rem;margin-bottom:14px;">
+                A parse tree shows the hierarchical structure of a derived sentence. Step forward to watch it grow.
+            </p>
+            <div style="display:flex;gap:12px;align-items:center;margin-bottom:16px;flex-wrap:wrap;">
+                <select id="treeExampleSelect" onchange="loadTreeExample()">
+                    <option value="0">x = y (simple assignment)</option>
+                    <option value="1">A = B * C (multiplication)</option>
+                    <option value="2">A = B + C ; B = A (two statements)</option>
+                </select>
+                <button class="btn btn-secondary" onclick="resetTree()">↺ Reset</button>
+            </div>
+            <div class="controls">
+                <button class="btn btn-secondary" id="treePrev" onclick="prevTreeStep()">← Prev</button>
+                <button class="btn btn-primary" id="treeNext" onclick="nextTreeStep()">Next →</button>
+                <span class="step-counter" id="treeCounter">Step 0</span>
+            </div>
+            <div style="overflow-x:auto;padding:20px 0;">
+                <canvas id="treeCanvas" width="900" height="380"
+                    style="border-radius:10px;background:#0d0f18;max-width:100%;display:block;margin:0 auto;"></canvas>
+            </div>
+            <div class="rule-box" id="treeRuleBox" style="display:none;">
+                <div class="label">Current expansion</div>
+                <div id="treeRuleText" class="mono"></div>
+            </div>
+        </div>
+
+        <div class="info">
+            <strong>Parse Tree vs Derivation:</strong> Both represent the same process. A derivation is a flat sequence
+            of sentential forms; a parse tree is the 2D hierarchical view. Each inner node is a nonterminal; each leaf
+            is a terminal.
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════
+     PARADIGMS TAB
+═══════════════════════════════════════════════════════════ -->
+    <div id="tab-paradigms" class="section">
+        <div class="card">
+            <h2>Programming Paradigms</h2>
+            <p style="color:var(--muted);font-size:0.88rem;margin-bottom:16px;">Click any paradigm to see its
+                characteristics and a code example.</p>
+            <div class="grid-2" id="paradigmGrid"></div>
+        </div>
+        <div class="card" id="paradigmDetail" style="display:none;">
+            <div id="paradigmDetailContent"></div>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════
+     TYPE SYSTEMS TAB
+═══════════════════════════════════════════════════════════ -->
+    <div id="tab-types" class="section">
+        <div class="card">
+            <h2>Type System Explorer</h2>
+            <p style="color:var(--muted);font-size:0.88rem;margin-bottom:16px;">See how different type systems handle
+                the same operations. Click "Run" to check what happens.</p>
+
+            <div class="grid-2">
+                <div>
+                    <h3 style="margin-bottom:10px;">Type Dimension 1: Checking Time</h3>
+                    <div class="grid-2" style="gap:8px;">
+                        <div class="card" style="background:var(--surface2);cursor:pointer;"
+                            onclick="showTypeExample('static')">
+                            <div class="badge badge-purple" style="margin-bottom:6px;">Static Typing</div>
+                            <p style="font-size:0.82rem;color:var(--muted);">Type known at <strong>compile
+                                    time</strong>. Errors caught early.</p>
+                            <div style="margin-top:8px;font-size:0.8rem;">Languages: <span
+                                    class="badge badge-teal">C</span> <span class="badge badge-teal">C++</span> <span
+                                    class="badge badge-teal">Java</span> <span class="badge badge-teal">Rust</span>
+                            </div>
+                        </div>
+                        <div class="card" style="background:var(--surface2);cursor:pointer;"
+                            onclick="showTypeExample('dynamic')">
+                            <div class="badge badge-orange" style="margin-bottom:6px;">Dynamic Typing</div>
+                            <p style="font-size:0.82rem;color:var(--muted);">Type known at <strong>runtime</strong>.
+                                More flexible, errors at runtime.</p>
+                            <div style="margin-top:8px;font-size:0.8rem;">Languages: <span
+                                    class="badge badge-orange">Python</span> <span class="badge badge-orange">JS</span>
+                                <span class="badge badge-orange">Ruby</span></div>
+                        </div>
+                    </div>
+                    <h3 style="margin:16px 0 10px;">Type Dimension 2: Conversion Rules</h3>
+                    <div class="grid-2" style="gap:8px;">
+                        <div class="card" style="background:var(--surface2);cursor:pointer;"
+                            onclick="showTypeExample('strong')">
+                            <div class="badge badge-green" style="margin-bottom:6px;">Strong Typing</div>
+                            <p style="font-size:0.82rem;color:var(--muted);">Illegal conversions cause an
+                                <strong>error</strong>. No implicit coercion.</p>
+                        </div>
+                        <div class="card" style="background:var(--surface2);cursor:pointer;"
+                            onclick="showTypeExample('weak')">
+                            <div class="badge badge-red" style="margin-bottom:6px;">Weak Typing</div>
+                            <p style="font-size:0.82rem;color:var(--muted);">Types are coerced silently. Can lead to
+                                surprising behavior.</p>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <div class="card" style="background:var(--surface2);" id="typeExampleBox">
+                        <h3>Click a type system to see an example</h3>
+                        <p style="color:var(--muted);font-size:0.85rem;margin-top:8px;">Each card will show a code
+                            snippet and explain what happens.</p>
+                    </div>
+                    <div class="card" style="background:var(--surface2);margin-top:12px;">
+                        <h3 style="margin-bottom:10px;">Error Type Detector</h3>
+                        <p style="font-size:0.85rem;color:var(--muted);margin-bottom:12px;">Which kind of error is each
+                            snippet?</p>
+                        <div id="errorQuiz"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════
+     MEMORY TAB
+═══════════════════════════════════════════════════════════ -->
+    <div id="tab-memory" class="section">
+        <div class="card">
+            <h2>Memory Model — Stack & Heap Simulator</h2>
+            <p style="color:var(--muted);font-size:0.88rem;margin-bottom:14px;">Watch memory regions fill and empty as
+                functions are called. Click each cell for details.</p>
+
+            <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:16px;">
+                <select id="memScenario" onchange="loadMemScenario()">
+                    <option value="0">Simple function call</option>
+                    <option value="1">Recursive factorial</option>
+                    <option value="2">Dynamic allocation (new/malloc)</option>
+                </select>
+                <button class="btn btn-secondary" onclick="resetMem()">↺ Reset</button>
+            </div>
+            <div class="controls">
+                <button class="btn btn-secondary" id="memPrev" onclick="prevMemStep()">← Prev</button>
+                <button class="btn btn-primary" id="memNext" onclick="nextMemStep()">Next →</button>
+                <span class="step-counter" id="memCounter">Step 0</span>
+            </div>
+
+            <div class="grid-2" style="margin-top:16px;">
+                <div>
+                    <div class="code-block" id="memCodeDisplay" style="margin-bottom:12px;"></div>
+                    <div class="rule-box" id="memExplain" style="display:none;">
+                        <div class="label">What's happening</div>
+                        <div id="memExplainText" style="font-size:0.88rem;"></div>
+                    </div>
+                </div>
+                <div>
+                    <div class="mem-diagram">
+                        <div class="mem-col">
+                            <h4>📚 Stack (LIFO)</h4>
+                            <div id="stackDisplay" style="min-height:200px;"></div>
+                            <div
+                                style="font-size:0.75rem;color:var(--muted);margin-top:6px;border-top:1px solid var(--border);padding-top:6px;">
+                                ← grows upward</div>
+                        </div>
+                        <div class="mem-col">
+                            <h4>🗃 Heap (Dynamic)</h4>
+                            <div id="heapDisplay" style="min-height:200px;"></div>
+                        </div>
+                        <div class="mem-col">
+                            <h4>📌 Registers / Other</h4>
+                            <div id="regDisplay" style="min-height:200px;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid-2">
+            <div class="card">
+                <h3>Stack Facts</h3>
+                <ul style="font-size:0.85rem;color:var(--muted);line-height:2;margin-left:16px;">
+                    <li>Stores <strong>local variables</strong> and <strong>function call frames</strong></li>
+                    <li>Uses <strong>LIFO</strong> — Last In, First Out</li>
+                    <li>Fixed max size — overflow → <span style="color:var(--red);">Stack Overflow!</span></li>
+                    <li>Automatically managed (push on call, pop on return)</li>
+                    <li>Very fast — just a pointer increment</li>
+                </ul>
+            </div>
+            <div class="card">
+                <h3>Heap Facts</h3>
+                <ul style="font-size:0.85rem;color:var(--muted);line-height:2;margin-left:16px;">
+                    <li>Used for <strong>dynamic allocation</strong> (<code>new</code>, <code>malloc</code>)</li>
+                    <li>No fixed order — allocated and freed anywhere</li>
+                    <li>Manual management in C/C++ → risk of <span style="color:var(--red);">memory leak</span></li>
+                    <li>Automatic in Java/Python (garbage collector)</li>
+                    <li>Slower than stack access</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════
+     QUIZ TAB
+═══════════════════════════════════════════════════════════ -->
+    <div id="tab-quiz" class="section">
+        <div class="card">
+            <h2>Practice Quiz</h2>
+            <p style="color:var(--muted);font-size:0.88rem;margin-bottom:16px;">Based on your course material and exam
+                questions. Click an answer to reveal explanation.</p>
+            <div class="progress-bar">
+                <div class="progress-fill" id="quizProgress" style="width:0%"></div>
+            </div>
+            <div style="font-size:0.8rem;color:var(--muted);margin-bottom:16px;" id="quizScore">Score: 0 / 0</div>
+            <div id="quizContainer"></div>
+            <div style="margin-top:16px;display:flex;gap:10px;">
+                <button class="btn btn-primary" onclick="shuffleQuiz()">🔀 Shuffle & Restart</button>
+                <button class="btn btn-secondary" onclick="resetQuizScores()">↺ Reset Scores</button>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        // ═══════════════════════════════════════════════════════════
+        // DATA
+        // ═══════════════════════════════════════════════════════════
+
+        const EXAMPLES = [
+            {
+                title: "A = B*(A+C) ; A=B",
+                targetSentence: "Begin A = B * ( A+C ) ; A=B end",
+                grammar: [
+                    { lhs: "<program>", rhs: ["Begin <stmt_list> end"] },
+                    { lhs: "<stmt_list>", rhs: ["<stmt> ; <stmt_list>", "<stmt>"] },
+                    { lhs: "<stmt>", rhs: ["<var> = <exp>"] },
+                    { lhs: "<exp>", rhs: ["<var> * <exp>", "(<var>+<var>)", "<var> + <var>", "<var>"] },
+                    { lhs: "<var>", rhs: ["A", "B", "C"] },
+                ],
+                steps: [
+                    { form: "<program>", rule: null, explain: "We start with the start symbol <program>. Everything must be derived from this." },
+                    { form: "Begin <stmt_list> end", rule: "<program> → Begin <stmt_list> end", explain: "Replace <program> with its only production: a begin...end block containing a statement list." },
+                    { form: "Begin <stmt> ; <stmt_list> end", rule: "<stmt_list> → <stmt> ; <stmt_list>", explain: "We have two statements (A=B*(A+C) and A=B), so we pick the recursive rule with semicolon." },
+                    { form: "Begin <var> = <exp> ; <stmt_list> end", rule: "<stmt> → <var> = <exp>", explain: "A statement is an assignment: variable = expression." },
+                    { form: "Begin A = <exp> ; <stmt_list> end", rule: "<var> → A", explain: "The leftmost nonterminal is <var>. Replace it with terminal 'A'." },
+                    { form: "Begin A = <var> * <exp> ; <stmt_list> end", rule: "<exp> → <var> * <exp>", explain: "The expression is B*(A+C). We pick the multiplication rule: <var> * <exp>." },
+                    { form: "Begin A = B * <exp> ; <stmt_list> end", rule: "<var> → B", explain: "The leftmost <var> becomes terminal 'B'." },
+                    { form: "Begin A = B * (<var>+<var>) ; <stmt_list> end", rule: "<exp> → (<var>+<var>)", explain: "The remaining <exp> is (A+C), so we use the parenthesized addition rule." },
+                    { form: "Begin A = B * (A+<var>) ; <stmt_list> end", rule: "<var> → A", explain: "First <var> inside parentheses becomes 'A'." },
+                    { form: "Begin A = B * (A+C) ; <stmt_list> end", rule: "<var> → C", explain: "Second <var> inside parentheses becomes 'C'. First statement is fully derived!" },
+                    { form: "Begin A = B * (A+C) ; <stmt> end", rule: "<stmt_list> → <stmt>", explain: "Only one more statement remains, so we use the base case (no more semicolons)." },
+                    { form: "Begin A = B * (A+C) ; <var> = <var> end", rule: "<stmt> → <var> = <exp> (then <exp>→<var>)", explain: "Second statement is A=B. Expand <stmt> to <var>=<exp>, then <exp> to <var>." },
+                    { form: "Begin A = B * (A+C) ; A = <var> end", rule: "<var> → A", explain: "Left side of second assignment: 'A'." },
+                    { form: "Begin A = B * (A+C) ; A = B end", rule: "<var> → B", explain: "Right side of second assignment: 'B'. Derivation complete! ✅ All nonterminals replaced." },
+                ]
+            },
+            {
+                title: "A=B+C ; B=A-C ; C=B",
+                targetSentence: "begin A = B + C ; B = A - C ; C = B end",
+                grammar: [
+                    { lhs: "<program>", rhs: ["begin <stmt_list> end"] },
+                    { lhs: "<stmt_list>", rhs: ["<stmt> ; <stmt_list>", "<stmt>"] },
+                    { lhs: "<stmt>", rhs: ["<var> = <exp>"] },
+                    { lhs: "<exp>", rhs: ["<var> + <var>", "<var> - <var>", "<var>"] },
+                    { lhs: "<var>", rhs: ["A", "B", "C"] },
+                ],
+                steps: [
+                    { form: "<program>", rule: null, explain: "Start symbol: the entire program must be derived from <program>." },
+                    { form: "begin <stmt_list> end", rule: "<program> → begin <stmt_list> end", explain: "A program is a begin...end block with statements inside." },
+                    { form: "begin <stmt> ; <stmt_list> end", rule: "<stmt_list> → <stmt> ; <stmt_list>", explain: "3 statements total, so <stmt_list> expands recursively." },
+                    { form: "begin <var> = <exp> ; <stmt_list> end", rule: "<stmt> → <var> = <exp>", explain: "First stmt: assignment. <stmt> → <var> = <exp>." },
+                    { form: "begin A = <exp> ; <stmt_list> end", rule: "<var> → A", explain: "First variable is 'A'." },
+                    { form: "begin A = <var> + <var> ; <stmt_list> end", rule: "<exp> → <var> + <var>", explain: "Expression is B+C: use addition rule." },
+                    { form: "begin A = B + <var> ; <stmt_list> end", rule: "<var> → B", explain: "Left operand of + is 'B'." },
+                    { form: "begin A = B + C ; <stmt_list> end", rule: "<var> → C", explain: "Right operand of + is 'C'. First statement done!" },
+                    { form: "begin A = B + C ; <stmt> ; <stmt_list> end", rule: "<stmt_list> → <stmt> ; <stmt_list>", explain: "Still 2 more statements, recurse again." },
+                    { form: "begin A = B + C ; <var> = <exp> ; <stmt_list> end", rule: "<stmt> → <var> = <exp>", explain: "Second statement is another assignment." },
+                    { form: "begin A = B + C ; B = <exp> ; <stmt_list> end", rule: "<var> → B", explain: "Left side of second assignment is 'B'." },
+                    { form: "begin A = B + C ; B = <var> - <var> ; <stmt_list> end", rule: "<exp> → <var> - <var>", explain: "Expression is A-C: use subtraction rule." },
+                    { form: "begin A = B + C ; B = A - <var> ; <stmt_list> end", rule: "<var> → A", explain: "Left operand of - is 'A'." },
+                    { form: "begin A = B + C ; B = A - C ; <stmt_list> end", rule: "<var> → C", explain: "Right operand of - is 'C'. Second statement done!" },
+                    { form: "begin A = B + C ; B = A - C ; <stmt> end", rule: "<stmt_list> → <stmt>", explain: "Only one statement left, use base case." },
+                    { form: "begin A = B + C ; B = A - C ; <var> = <exp> end", rule: "<stmt> → <var> = <exp>", explain: "Third statement: C = B." },
+                    { form: "begin A = B + C ; B = A - C ; C = <exp> end", rule: "<var> → C", explain: "Left side of third assignment is 'C'." },
+                    { form: "begin A = B + C ; B = A - C ; C = <var> end", rule: "<exp> → <var>", explain: "Expression is just a variable." },
+                    { form: "begin A = B + C ; B = A - C ; C = B end", rule: "<var> → B", explain: "Right side is 'B'. Derivation complete! ✅" },
+                ]
+            },
+            {
+                title: "void myFunction(string name){...}",
+                targetSentence: 'void myFunction ( string name ) { cout << "I just got executed!" ; }',
+                grammar: [
+                    { lhs: "<function>", rhs: ["<type> <identifier> ( <parameter_list> ) { <stmt_list> }"] },
+                    { lhs: "<parameter_list>", rhs: ["<type> <identifier>", "<parameter_list> , <type> <identifier>"] },
+                    { lhs: "<stmt_list>", rhs: ["<statement>", "<statement> <stmt_list>"] },
+                    { lhs: "<statement>", rhs: ["<output_stmt>", "<assign_stmt>"] },
+                    { lhs: "<output_stmt>", rhs: ['cout << <string_literal> ;'] },
+                    { lhs: "<type>", rhs: ["void", "int", "string", "double"] },
+                    { lhs: "<identifier>", rhs: ["any valid name (myFunction, name, ...)"] },
+                    { lhs: "<string_literal>", rhs: ['"any quoted string"'] },
+                ],
+                steps: [
+                    { form: "<function>", rule: null, explain: "We want to derive a C++ function definition. Start with <function>." },
+                    { form: "<type> <identifier> ( <parameter_list> ) { <stmt_list> }", rule: "<function> → <type> <identifier> ( <parameter_list> ) { <stmt_list> }", explain: "A function has: return type, name, parameters in (), and body in {}." },
+                    { form: "void <identifier> ( <parameter_list> ) { <stmt_list> }", rule: "<type> → void", explain: "Return type is 'void' (returns nothing)." },
+                    { form: "void myFunction ( <parameter_list> ) { <stmt_list> }", rule: "<identifier> → myFunction", explain: "Function name is 'myFunction'." },
+                    { form: "void myFunction ( <type> <identifier> ) { <stmt_list> }", rule: "<parameter_list> → <type> <identifier>", explain: "One parameter: a type and a name." },
+                    { form: "void myFunction ( string <identifier> ) { <stmt_list> }", rule: "<type> → string", explain: "Parameter type is 'string'." },
+                    { form: "void myFunction ( string name ) { <stmt_list> }", rule: "<identifier> → name", explain: "Parameter name is 'name'." },
+                    { form: "void myFunction ( string name ) { <statement> }", rule: "<stmt_list> → <statement>", explain: "Only one statement in the body." },
+                    { form: "void myFunction ( string name ) { <output_stmt> }", rule: "<statement> → <output_stmt>", explain: "The statement is an output (cout) statement." },
+                    { form: 'void myFunction ( string name ) { cout << <string_literal> ; }', rule: "<output_stmt> → cout << <string_literal> ;", explain: "Output statement uses cout << to print a string." },
+                    { form: 'void myFunction ( string name ) { cout << "I just got executed!" ; }', rule: '<string_literal> → "I just got executed!"', explain: 'The string literal is "I just got executed!". Derivation complete! ✅' },
+                ]
+            },
+            {
+                title: "x = y  (simple)",
+                targetSentence: "begin x = y end",
+                grammar: [
+                    { lhs: "<program>", rhs: ["begin <stmt> end"] },
+                    { lhs: "<stmt>", rhs: ["<var> = <exp>"] },
+                    { lhs: "<exp>", rhs: ["<var>"] },
+                    { lhs: "<var>", rhs: ["x", "y", "z"] },
+                ],
+                steps: [
+                    { form: "<program>", rule: null, explain: "Start with <program>." },
+                    { form: "begin <stmt> end", rule: "<program> → begin <stmt> end", explain: "A program is a single statement wrapped in begin...end." },
+                    { form: "begin <var> = <exp> end", rule: "<stmt> → <var> = <exp>", explain: "The statement is an assignment." },
+                    { form: "begin x = <exp> end", rule: "<var> → x", explain: "Left-hand side variable is 'x'." },
+                    { form: "begin x = <var> end", rule: "<exp> → <var>", explain: "The expression is just a variable." },
+                    { form: "begin x = y end", rule: "<var> → y", explain: "Right-hand side variable is 'y'. Done! ✅" },
+                ]
+            }
+        ];
+
+        const GRAMMAR_RULES_DETAIL = [
+            {
+                rule: "<program> → begin <stmt_list> end",
+                meaning: "Every program is wrapped in 'begin' and 'end' keywords. Inside is a list of statements.",
+                examples: ["begin A = B end", "begin A = B ; C = D end"],
+                notes: "This is the start symbol — every valid program must match this rule."
+            },
+            {
+                rule: "<stmt_list> → <stmt> ; <stmt_list> | <stmt>",
+                meaning: "A statement list is either a single statement, or a statement followed by ';' and more statements. This is recursive!",
+                examples: ["A = B", "A = B ; C = D", "A = B ; C = D ; E = F"],
+                notes: "Recursion allows generating infinitely many statements."
+            },
+            {
+                rule: "<stmt> → <var> = <exp>",
+                meaning: "A statement is an assignment: left side is a variable, right side is an expression.",
+                examples: ["A = B", "B = A + C", "C = B * (A+C)"],
+                notes: "Only assignment statements exist in this simple grammar."
+            },
+            {
+                rule: "<exp> → <var> * <exp> | <var> + <var> | (<var>+<var>) | <var>",
+                meaning: "An expression can be: multiplication, addition, parenthesized addition, or just a variable.",
+                examples: ["A", "B + C", "B * A", "(A+C)"],
+                notes: "Multiplication is right-recursive: A * B * C = A * (B * C)."
+            },
+            {
+                rule: "<var> → A | B | C",
+                meaning: "A variable is one of the single-letter names: A, B, or C.",
+                examples: ["A", "B", "C"],
+                notes: "This is a terminal rule — <var> always becomes a leaf in the parse tree."
+            }
+        ];
+
+        const PARADIGMS = [
+            {
+                name: "Imperative",
+                color: "#7c6af7",
+                icon: "⚙️",
+                desc: "You tell the computer HOW to do things, step by step. The program is a sequence of commands that change state.",
+                langs: ["C", "Pascal", "Assembly"],
+                badge: "badge-purple",
+                code: `// C — Imperative style
+int sum = 0;
+for (int i = 1; i <= 10; i++) {
+    sum += i;  // change state step by step
+}`,
+                detail: "C is the classic imperative language. You control every operation, every memory location, every step. Perfect for systems programming where performance matters."
+            },
+            {
+                name: "Object-Oriented (OOP)",
+                color: "#5eead4",
+                icon: "📦",
+                desc: "Programs are structured as objects that have data (fields) and behavior (methods). Objects interact with each other.",
+                langs: ["Java", "C++", "Python", "C#"],
+                badge: "badge-teal",
+                code: `// Java — OOP style
+class Dog {
+    String name;
+    void bark() {
+        System.out.println(name + " says: Woof!");
+    }
+}
+Dog d = new Dog();
+d.name = "Rex";
+d.bark();`,
+                detail: "OOP models real-world entities. Key principles: Encapsulation (hide internals), Inheritance (reuse code), Polymorphism (one interface, many implementations)."
+            },
+            {
+                name: "Functional",
+                color: "#4ade80",
+                icon: "λ",
+                desc: "Programs are composed of pure functions. No shared state, no mutation. The same input always gives the same output.",
+                langs: ["Haskell", "Erlang", "F#", "Clojure"],
+                badge: "badge-green",
+                code: `-- Haskell — Pure Functional
+factorial 0 = 1
+factorial n = n * factorial (n - 1)
+
+-- No loops, no variables, no mutation
+sumList = foldr (+) 0`,
+                detail: "Haskell is a PURE functional language — functions have no side effects. This makes programs easier to reason about and test. Immutable data prevents entire classes of bugs."
+            },
+            {
+                name: "Logic / Declarative",
+                color: "#f97316",
+                icon: "🧩",
+                desc: "You declare WHAT is true (facts and rules), and the system figures out HOW to compute the answer.",
+                langs: ["Prolog", "Datalog", "SQL"],
+                badge: "badge-orange",
+                code: `% Prolog — Logic Programming
+parent(tom, bob).
+parent(bob, ann).
+
+ancestor(X, Y) :- parent(X, Y).
+ancestor(X, Y) :- parent(X, Z), ancestor(Z, Y).
+
+% Query: ?- ancestor(tom, ann).  → true`,
+                detail: "A Prolog program consists of facts and rules. You ask queries and Prolog uses unification and backtracking to find solutions. SQL is also declarative: you say WHAT data you want, not HOW to retrieve it."
+            }
+        ];
+
+        const TYPE_EXAMPLES = {
+            static: {
+                title: "Static Typing (C/Java)",
+                code: `// C — static typing
+int age = 25;        // ✅ OK: int = int
+int x = "hello";    // ❌ COMPILE ERROR!
+                     //    type mismatch found
+                     //    BEFORE running`,
+                explain: "The compiler checks types at compile time. The bug is caught before the program even runs. This is safer but less flexible.",
+                verdict: "error-at-compile"
+            },
+            dynamic: {
+                title: "Dynamic Typing (Python/JS)",
+                code: `# Python — dynamic typing
+age = 25           # no type declared
+age = "hello"      # ✅ OK! type can change
+
+x = 5 + "3"       # ❌ TypeError — but only
+                   #    when this LINE runs!`,
+                explain: "Types are checked at runtime. You don't declare types. This is flexible but errors appear only when code executes.",
+                verdict: "error-at-runtime"
+            },
+            strong: {
+                title: "Strong Typing (Python)",
+                code: `# Python — strongly typed
+x = 5 + "3"
+# ❌ TypeError: unsupported operand
+#    type(s) for +: 'int' and 'str'
+#
+# No silent conversion — you MUST
+# explicitly convert: int("3") = 3`,
+                explain: "Strong typing refuses implicit conversion between incompatible types. You must explicitly convert. This prevents subtle bugs.",
+                verdict: "explicit-error"
+            },
+            weak: {
+                title: "Weak Typing (JavaScript)",
+                code: `// JavaScript — weakly typed
+console.log(5 + "3");   // "53"  (string concat!)
+console.log(5 - "3");   // 2     (numeric!)
+console.log([] + []);   // ""    (empty string?!)
+console.log([] + {});   // "[object Object]"
+// Types are coerced silently — very surprising!`,
+                explain: "Weak typing applies implicit conversions automatically. This is 'convenient' but leads to very hard-to-find bugs. JavaScript is notoriously surprising here.",
+                verdict: "silent-coercion"
+            }
+        };
+
+        const ERROR_QUIZ_DATA = [
+            { code: 'int age = "five";', type: "Semantic Error", explain: "The syntax is valid (correct structure), but the meaning is wrong — you can't assign a string to an int variable." },
+            { code: 'int x = ;', type: "Syntax Error", explain: "Missing the right-hand side after '='. The grammar rule for assignment requires an expression after =." },
+            { code: 'if (x = 5) { ... }', type: "Semantic Error", explain: "In C, this is valid syntax but a logical error — '=' is assignment, not comparison. Should be '=='." },
+            { code: 'void foo( { return 1; }', type: "Syntax Error", explain: "Missing closing ')' for the parameter list. The parser detects this structural error immediately." },
+        ];
+
+        const MEM_SCENARIOS = [
+            {
+                title: "Simple function call",
+                code: [
+                    `int main() {`,
+                    `  int x = 10;`,
+                    `  int result = add(x, 5);`,
+                    `  return result;`,
+                    `}`,
+                    ``,
+                    `int add(int a, int b) {`,
+                    `  int sum = a + b;`,
+                    `  return sum;`,
+                    `}`,
+                ],
+                steps: [
+                    { stack: [], heap: [], reg: ["PC: main()"], code_line: 0, explain: "Program starts. Stack is empty. Program Counter (PC) points to main()." },
+                    { stack: [{ label: "main::x = 10", type: "stack" }], heap: [], reg: ["PC: main() line 2"], code_line: 1, explain: "Variable 'x' is pushed onto the stack with value 10. Local variables live on the stack." },
+                    { stack: [{ label: "main::x = 10", type: "stack" }, { label: "main::result = ?", type: "stack" }], heap: [], reg: ["PC: calling add()"], code_line: 2, explain: "Space reserved for 'result'. About to call add(x, 5). The return address is saved." },
+                    { stack: [{ label: "main::x = 10", type: "stack" }, { label: "main::result = ?", type: "stack" }, { label: "─── add() frame ───", type: "stack" }, { label: "add::a = 10", type: "stack" }, { label: "add::b = 5", type: "stack" }], heap: [], reg: ["PC: add() line 8", "FP: add frame"], code_line: 7, explain: "add() is called. A new stack frame is pushed: copies of arguments a=10 and b=5 are placed on the stack." },
+                    { stack: [{ label: "main::x = 10", type: "stack" }, { label: "main::result = ?", type: "stack" }, { label: "─── add() frame ───", type: "stack" }, { label: "add::a = 10", type: "stack" }, { label: "add::b = 5", type: "stack" }, { label: "add::sum = 15", type: "stack" }], heap: [], reg: ["PC: add() line 9", "FP: add frame"], code_line: 8, explain: "Inside add(), local variable sum = 10 + 5 = 15 is pushed onto the stack." },
+                    { stack: [{ label: "main::x = 10", type: "stack" }, { label: "main::result = 15", type: "stack" }], heap: [], reg: ["PC: main() after call", "return val: 15"], code_line: 3, explain: "add() returns 15. Its entire stack frame is POPPED (destroyed). Control returns to main(). result = 15." },
+                    { stack: [], heap: [], reg: ["PC: exit", "return: 15"], code_line: 4, explain: "main() returns. Its stack frame is also popped. Program ends. Stack is empty again." },
+                ]
+            },
+            {
+                title: "Recursive factorial",
+                code: [
+                    `int factorial(int n) {`,
+                    `  if (n <= 1) return 1;`,
+                    `  return n * factorial(n-1);`,
+                    `}`,
+                    ``,
+                    `int main() {`,
+                    `  int result = factorial(4);`,
+                    `}`,
+                ],
+                steps: [
+                    { stack: [], heap: [], reg: ["PC: main()"], code_line: 5, explain: "Start: main() about to call factorial(4)." },
+                    { stack: [{ label: "factorial(4): n=4", type: "stack" }], heap: [], reg: ["PC: factorial, n=4"], code_line: 0, explain: "factorial(4) called. Stack frame for n=4 pushed." },
+                    { stack: [{ label: "factorial(4): n=4", type: "stack" }, { label: "factorial(3): n=3", type: "stack" }], heap: [], reg: ["PC: factorial, n=3"], code_line: 0, explain: "4 > 1, so factorial(3) is called recursively. New frame pushed." },
+                    { stack: [{ label: "factorial(4): n=4", type: "stack" }, { label: "factorial(3): n=3", type: "stack" }, { label: "factorial(2): n=2", type: "stack" }], heap: [], reg: ["PC: factorial, n=2"], code_line: 0, explain: "3 > 1, so factorial(2) called. Each call adds a new frame — this is why deep recursion can overflow!" },
+                    { stack: [{ label: "factorial(4): n=4", type: "stack" }, { label: "factorial(3): n=3", type: "stack" }, { label: "factorial(2): n=2", type: "stack" }, { label: "factorial(1): n=1", type: "stack" }], heap: [], reg: ["PC: factorial, n=1"], code_line: 1, explain: "factorial(1): base case! n ≤ 1, return 1. No more recursion." },
+                    { stack: [{ label: "factorial(4): n=4", type: "stack" }, { label: "factorial(3): n=3", type: "stack" }, { label: "factorial(2): n=2 → returns 2", type: "stack" }], heap: [], reg: ["returning: 1", "2*1=2"], code_line: 2, explain: "Unwinding: factorial(1) returns 1. factorial(2) computes 2*1=2 and returns." },
+                    { stack: [{ label: "factorial(4): n=4", type: "stack" }, { label: "factorial(3): n=3 → returns 6", type: "stack" }], heap: [], reg: ["returning: 2", "3*2=6"], code_line: 2, explain: "factorial(3) computes 3*2=6 and returns. Stack shrinks." },
+                    { stack: [{ label: "factorial(4): n=4 → returns 24", type: "stack" }], heap: [], reg: ["returning: 6", "4*6=24"], code_line: 2, explain: "factorial(4) computes 4*6=24 and returns. Almost done!" },
+                    { stack: [], heap: [], reg: ["PC: main()", "result=24"], code_line: 6, explain: "All frames popped. main() has result=24. This is 4! = 24. ✅" },
+                ]
+            },
+            {
+                title: "Dynamic allocation (new/malloc)",
+                code: [
+                    `int main() {`,
+                    `  int* ptr;`,
+                    `  ptr = new int(42);`,
+                    `  *ptr = 100;`,
+                    `  delete ptr;`,
+                    `  return 0;`,
+                    `}`,
+                ],
+                steps: [
+                    { stack: [], heap: [], reg: ["PC: main()"], code_line: 0, explain: "main() starts. Stack and heap are both empty." },
+                    { stack: [{ label: "ptr = ???", type: "stack" }], heap: [], reg: ["PC: line 2"], code_line: 1, explain: "Pointer 'ptr' is declared on the stack. It holds an address, but points nowhere yet (uninitialized = dangerous!)." },
+                    { stack: [{ label: "ptr → 0x1A00", type: "stack" }], heap: [{ label: "[0x1A00] = 42", type: "heap" }], reg: ["PC: line 3", "0x1A00 allocated"], code_line: 2, explain: "'new int(42)' allocates memory on the HEAP and stores 42 there. ptr now holds that heap address (0x1A00)." },
+                    { stack: [{ label: "ptr → 0x1A00", type: "stack" }], heap: [{ label: "[0x1A00] = 100", type: "heap" }], reg: ["PC: line 4", "*ptr write"], code_line: 3, explain: "'*ptr = 100' dereferences ptr and writes 100 to the heap location. The heap value changes." },
+                    { stack: [{ label: "ptr → 0x1A00 (dangling!)", type: "stack" }], heap: [], reg: ["PC: line 5", "0x1A00 freed"], code_line: 4, explain: "'delete ptr' frees the heap memory. If you DON'T do this → memory leak! Now ptr is a dangling pointer — dangerous to use." },
+                    { stack: [], heap: [], reg: ["PC: exit"], code_line: 5, explain: "main() returns. Stack cleared. Heap was manually freed. Clean exit! ✅ In Java/Python, the garbage collector handles the delete step automatically." },
+                ]
+            }
+        ];
+
+        const QUIZ_QUESTIONS = [
+            {
+                q: "Which programming paradigm does C belong to?",
+                opts: ["Object-Oriented", "Imperative", "Functional", "Logic"],
+                ans: 1,
+                exp: "C is imperative — you write step-by-step commands that change program state. It's also a procedural language (uses functions/procedures)."
+            },
+            {
+                q: "What does BNF stand for?",
+                opts: ["Basic Normal Form", "Backus-Naur Form", "Binary Notation Format", "Boolean Normal Function"],
+                ans: 1,
+                exp: "Backus-Naur Form, invented by John Backus and Peter Naur to formally describe the syntax of ALGOL 60 in 1960."
+            },
+            {
+                q: "In leftmost derivation, which nonterminal is always replaced first?",
+                opts: ["The rightmost one", "The shortest one", "The leftmost one", "Any random one"],
+                ans: 2,
+                exp: "Leftmost derivation always replaces the leftmost (first from left) nonterminal at each step. Rightmost derivation does the opposite."
+            },
+            {
+                q: "What type of error is: int age = \"five\"; ?",
+                opts: ["Syntax Error", "Semantic Error", "Runtime Error", "Logic Error"],
+                ans: 1,
+                exp: "The syntax structure is valid (an assignment statement), but the meaning is wrong — assigning a string to an int is a type mismatch = semantic error."
+            },
+            {
+                q: "Strong typing means:",
+                opts: ["Types are checked at compile time", "Variables are declared explicitly", "Illegal type conversions cause an error", "The language has many built-in types"],
+                ans: 2,
+                exp: "Strong typing means the language refuses illegal implicit type conversions. Python is strongly typed — 5 + '3' is a TypeError. JavaScript is weakly typed — 5 + '3' silently gives '53'."
+            },
+            {
+                q: "Which memory region uses LIFO (Last In, First Out)?",
+                opts: ["Heap", "Stack", "Register", "ROM"],
+                ans: 1,
+                exp: "The Stack uses LIFO — the last function called is the first one to return and pop off the stack. This is why recursion that's too deep causes a Stack Overflow."
+            },
+            {
+                q: "What happens if stack memory overflows?",
+                opts: ["Memory is moved to heap", "Data is saved to disk", "Stack overflow error, usually crashes the program", "The OS allocates more stack space"],
+                ans: 2,
+                exp: "Each recursive call pushes a frame. Too many frames → stack overflow. This is a crash. Common cause: infinite recursion (forgot the base case)."
+            },
+            {
+                q: "Static typing means:",
+                opts: ["Types cannot change at runtime", "The type is known at compile time", "Variables are immutable", "All variables are the same type"],
+                ans: 1,
+                exp: "Static typing: the compiler knows every variable's type at compile time. C, C++, Java, Rust are statically typed. Python, JavaScript are dynamically typed."
+            },
+            {
+                q: "A Prolog program consists of:",
+                opts: ["Classes and objects", "Functions and loops", "Facts and rules", "Procedures and variables"],
+                ans: 2,
+                exp: "Prolog is a logic programming language. parent(tom, bob). is a fact. ancestor(X,Y) :- parent(X,Y). is a rule. You query the system to find solutions."
+            },
+            {
+                q: "What is the index of the first element in most programming languages?",
+                opts: ["1", "-1", "0", "Depends on the language"],
+                ans: 2,
+                exp: "Most languages (C, Java, Python, JavaScript) use 0-based indexing. Arrays start at index 0. Notable exceptions: MATLAB, Lua, Fortran use 1-based indexing."
+            },
+            {
+                q: "What is an immutable object?",
+                opts: ["An object stored in ROM", "An object that cannot be serialized", "An object whose state cannot change after creation", "An object with no methods"],
+                ans: 2,
+                exp: "Immutable objects cannot be modified after creation. In Python, strings and tuples are immutable. In Haskell, EVERYTHING is immutable. This eliminates entire categories of bugs."
+            },
+            {
+                q: "The main difference between Stack and Heap memory is:",
+                opts: [
+                    "Stack is faster; Heap is slower",
+                    "Stack stores local variables & call frames; Heap is for dynamic allocation",
+                    "Stack is permanent; Heap is temporary",
+                    "Stack is for integers; Heap is for objects"
+                ],
+                ans: 1,
+                exp: "Stack: auto-managed, LIFO, local variables and call frames. Heap: manually managed (or GC), random access, dynamic allocation (new/malloc). Both are in RAM."
+            },
+            {
+                q: "The main difference between while and do-while is:",
+                opts: [
+                    "while is faster",
+                    "do-while uses less memory",
+                    "do-while executes at least once",
+                    "while can have a break statement"
+                ],
+                ans: 2,
+                exp: "while checks the condition BEFORE executing. do-while checks AFTER — so the body always runs at least once even if the condition is false from the start."
+            },
+            {
+                q: "Haskell is a:",
+                opts: ["Procedural language", "Object-oriented language", "Pure functional language", "Logic programming language"],
+                ans: 2,
+                exp: "Haskell is purely functional — no side effects, no mutable state, functions are first-class citizens. All values are immutable. It uses lazy evaluation."
+            },
+            {
+                q: "What does a parser do in a compiler?",
+                opts: [
+                    "Converts source code to machine code",
+                    "Checks code for conformity with grammar (syntax rules)",
+                    "Optimizes the program for speed",
+                    "Manages memory allocation"
+                ],
+                ans: 1,
+                exp: "The parser reads tokens (from the lexer) and verifies they match the language's grammar rules. It builds a parse tree / AST. If grammar is violated → syntax error."
+            },
+        ];
+
+        // ═══════════════════════════════════════════════════════════
+        // STATE
+        // ═══════════════════════════════════════════════════════════
+        let currentStep = 0;
+        let currentExample = EXAMPLES[0];
+        let autoTimer = null;
+
+        let treeStep = 0;
+        let currentTreeExample = 0;
+
+        let memStep = 0;
+        let currentMemScenario = 0;
+
+        let quizAnswered = [];
+        let quizCorrect = 0;
+        let quizOrder = [];
+
+        // ═══════════════════════════════════════════════════════════
+        // TAB SWITCHING
+        // ═══════════════════════════════════════════════════════════
+        function showTab(name) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.getElementById('tab-' + name).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        // ═══════════════════════════════════════════════════════════
+        // DERIVATION
+        // ═══════════════════════════════════════════════════════════
+        function loadExample() {
+            const idx = parseInt(document.getElementById('exampleSelect').value);
+            currentExample = EXAMPLES[idx];
+            currentStep = 0;
+            stopAuto();
+            renderDerivationStep();
+            renderGrammarForExample();
+            renderAllSteps();
+        }
+
+        function renderDerivationStep() {
+            const step = currentExample.steps[currentStep];
+            const display = document.getElementById('derivDisplay');
+            const ruleBox = document.getElementById('ruleBox');
+            const ruleText = document.getElementById('ruleText');
+            const explain = document.getElementById('derivExplain');
+            const counter = document.getElementById('stepCounter');
+
+            counter.textContent = `Step ${currentStep} / ${currentExample.steps.length - 1}`;
+
+            // Highlight the nonterminal that will be replaced in this step (look ahead to next step's change)
+            let html = colorizeForm(step.form, currentStep < currentExample.steps.length - 1 ? currentExample.steps[currentStep + 1].form : null, step.form);
+            display.innerHTML = `<div class="fade-in">${html}</div>`;
+
+            if (step.rule) {
+                ruleBox.style.display = 'block';
+                ruleText.innerHTML = colorizeRule(step.rule);
+            } else {
+                ruleBox.style.display = 'none';
+            }
+
+            if (step.explain) {
+                explain.style.display = 'block';
+                explain.textContent = step.explain;
+            }
+
+            document.getElementById('btnPrev').disabled = currentStep === 0;
+            document.getElementById('btnNext').disabled = currentStep === currentExample.steps.length - 1;
+
+            // Highlight in all steps list
+            document.querySelectorAll('.deriv-step-line').forEach((el, i) => {
+                el.classList.toggle('current', i === currentStep);
+                if (i === currentStep) el.scrollIntoView({ block: 'nearest' });
+            });
+        }
+
+        function colorizeForm(form, nextForm, prevForm) {
+            // Color nonterminals and terminals differently
+            // Find which nonterminal is highlighted (the one that changes in next step)
+            let highlighted = null;
+            if (nextForm) {
+                highlighted = findChangedNonterminal(form, nextForm);
+            }
+
+            let result = form.replace(/<[^>]+>/g, (match) => {
+                if (highlighted && match === highlighted) {
+                    return `<span class="hl">${escHtml(match)}</span>`;
+                }
+                return `<span class="nt">${escHtml(match)}</span>`;
+            });
+
+            // Color remaining terminals (words not in angle brackets)
+            result = result.replace(/(?!<span)([A-Za-z0-9_"'!().,;=+\-*\/\\]+)/g, (match, p1) => {
+                if (!match.startsWith('<span')) return `<span class="t">${escHtml(p1)}</span>`;
+                return match;
+            });
+
+            return result;
+        }
+
+        function findChangedNonterminal(form, nextForm) {
+            const nts = [...form.matchAll(/<[^>]+>/g)];
+            for (const nt of nts) {
+                // The leftmost nonterminal that's different in nextForm
+                const before = form.substring(0, nt.index);
+                const after = form.substring(nt.index + nt[0].length);
+                if (!nextForm.startsWith(before)) continue;
+                const rest = nextForm.substring(before.length);
+                if (!rest.endsWith(after)) continue;
+                return nt[0];
+            }
+            return null;
+        }
+
+        function colorizeRule(rule) {
+            return rule.replace(/<[^>]+>/g, m => `<span class="nt">${escHtml(m)}</span>`);
+        }
+
+        function escHtml(s) {
+            return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        function renderGrammarForExample() {
+            const grammar = currentExample.grammar;
+            const container = document.getElementById('grammarDisplay');
+            container.innerHTML = grammar.map(rule =>
+                `<div style="margin:4px 0;"><span class="nt">${escHtml(rule.lhs)}</span> <span style="color:var(--yellow);">→</span> ${rule.rhs.map(r =>
+                    r.replace(/<[^>]+>/g, m => `<span class="nt">${escHtml(m)}</span>`)
+                        .replace(/\b([A-Z][A-Za-z_]*|begin|end|void|string|cout|int|return)\b(?![^<]*>)/g, '<span class="t">$1</span>')
+                ).join(' <span style="color:var(--yellow);"> | </span> ')}</div>`
+            ).join('');
+        }
+
+        function renderAllSteps() {
+            const container = document.getElementById('allSteps');
+            container.innerHTML = currentExample.steps.map((s, i) =>
+                `<div class="deriv-step-line mono" style="font-size:0.8rem;cursor:pointer;padding:5px 10px;" onclick="gotoStep(${i})">
+      <span style="color:var(--muted);margin-right:10px;">${i}.</span>${escHtml(s.form)}
+    </div>`
+            ).join('');
+        }
+
+        function nextStep() { if (currentStep < currentExample.steps.length - 1) { currentStep++; renderDerivationStep(); } }
+        function prevStep() { if (currentStep > 0) { currentStep--; renderDerivationStep(); } }
+        function gotoStep(n) { currentStep = Math.max(0, Math.min(n, currentExample.steps.length - 1)); renderDerivationStep(); }
+
+        function resetDerivation() { currentStep = 0; stopAuto(); renderDerivationStep(); }
+
+        function toggleAuto() {
+            if (autoTimer) { stopAuto(); return; }
+            document.getElementById('autoBtn').textContent = '⏸ Pause';
+            autoTimer = setInterval(() => {
+                if (currentStep < currentExample.steps.length - 1) {
+                    nextStep();
+                } else {
+                    stopAuto();
+                }
+            }, 1400);
+        }
+
+        function stopAuto() {
+            clearInterval(autoTimer);
+            autoTimer = null;
+            document.getElementById('autoBtn').textContent = '▶ Auto';
+        }
+
+        // ═══════════════════════════════════════════════════════════
+        // GRAMMAR TAB
+        // ═══════════════════════════════════════════════════════════
+        function renderGrammarTab() {
+            const container = document.getElementById('ruleList');
+            container.innerHTML = GRAMMAR_RULES_DETAIL.map((r, i) =>
+                `<div class="card" style="background:var(--surface2);cursor:pointer;margin-bottom:8px;transition:border-color 0.2s;" 
+          onmouseenter="this.style.borderColor='var(--accent)'" onmouseleave="this.style.borderColor='var(--border)'"
+          onclick="showRuleDetail(${i})">
+      <div class="mono" style="font-size:0.85rem;">${colorizeRule(escHtml(r.rule))}</div>
+    </div>`
+            ).join('');
+        }
+
+        function showRuleDetail(i) {
+            const r = GRAMMAR_RULES_DETAIL[i];
+            const box = document.getElementById('ruleDetail');
+            box.innerHTML = `
+    <h3 style="margin-bottom:10px;">${colorizeRule(escHtml(r.rule))}</h3>
+    <p style="font-size:0.88rem;color:var(--muted);margin-bottom:12px;line-height:1.6;">${r.meaning}</p>
+    <div style="font-size:0.8rem;color:var(--accent2);margin-bottom:6px;">Example sentences generated:</div>
+    ${r.examples.map(e => `<div class="code-block" style="margin-bottom:6px;font-size:0.82rem;">${escHtml(e)}</div>`).join('')}
+    <div class="warn" style="margin-top:10px;font-size:0.82rem;">📌 ${r.notes}</div>
+  `;
+        }
+
+        // ═══════════════════════════════════════════════════════════
+        // PARSE TREE (Canvas)
+        // ═══════════════════════════════════════════════════════════
+        const TREE_EXAMPLES = [
+            {
+                title: "x = y",
+                steps: [
+                    { nodes: [{ id: 0, label: "<program>", x: 450, y: 40, parent: -1, isNT: true }] },
+                    {
+                        nodes: [
+                            { id: 0, label: "<program>", x: 450, y: 40, parent: -1, isNT: true },
+                            { id: 1, label: "begin", x: 200, y: 110, parent: 0, isNT: false },
+                            { id: 2, label: "<stmt>", x: 450, y: 110, parent: 0, isNT: true },
+                            { id: 3, label: "end", x: 700, y: 110, parent: 0, isNT: false },
+                        ], rule: "<program> → begin <stmt> end"
+                    },
+                    {
+                        nodes: [
+                            { id: 0, label: "<program>", x: 450, y: 40, parent: -1, isNT: true },
+                            { id: 1, label: "begin", x: 200, y: 110, parent: 0, isNT: false },
+                            { id: 2, label: "<stmt>", x: 450, y: 110, parent: 0, isNT: true },
+                            { id: 3, label: "end", x: 700, y: 110, parent: 0, isNT: false },
+                            { id: 4, label: "<var>", x: 340, y: 185, parent: 2, isNT: true },
+                            { id: 5, label: "=", x: 450, y: 185, parent: 2, isNT: false },
+                            { id: 6, label: "<exp>", x: 560, y: 185, parent: 2, isNT: true },
+                        ], rule: "<stmt> → <var> = <exp>"
+                    },
+                    {
+                        nodes: [
+                            { id: 0, label: "<program>", x: 450, y: 40, parent: -1, isNT: true },
+                            { id: 1, label: "begin", x: 200, y: 110, parent: 0, isNT: false },
+                            { id: 2, label: "<stmt>", x: 450, y: 110, parent: 0, isNT: true },
+                            { id: 3, label: "end", x: 700, y: 110, parent: 0, isNT: false },
+                            { id: 4, label: "<var>", x: 340, y: 185, parent: 2, isNT: true },
+                            { id: 5, label: "=", x: 450, y: 185, parent: 2, isNT: false },
+                            { id: 6, label: "<exp>", x: 560, y: 185, parent: 2, isNT: true },
+                            { id: 7, label: "x", x: 340, y: 260, parent: 4, isNT: false },
+                        ], rule: "<var> → x"
+                    },
+                    {
+                        nodes: [
+                            { id: 0, label: "<program>", x: 450, y: 40, parent: -1, isNT: true },
+                            { id: 1, label: "begin", x: 200, y: 110, parent: 0, isNT: false },
+                            { id: 2, label: "<stmt>", x: 450, y: 110, parent: 0, isNT: true },
+                            { id: 3, label: "end", x: 700, y: 110, parent: 0, isNT: false },
+                            { id: 4, label: "<var>", x: 340, y: 185, parent: 2, isNT: true },
+                            { id: 5, label: "=", x: 450, y: 185, parent: 2, isNT: false },
+                            { id: 6, label: "<exp>", x: 560, y: 185, parent: 2, isNT: true },
+                            { id: 7, label: "x", x: 340, y: 260, parent: 4, isNT: false },
+                            { id: 8, label: "<var>", x: 560, y: 260, parent: 6, isNT: true },
+                        ], rule: "<exp> → <var>"
+                    },
+                    {
+                        nodes: [
+                            { id: 0, label: "<program>", x: 450, y: 40, parent: -1, isNT: true },
+                            { id: 1, label: "begin", x: 200, y: 110, parent: 0, isNT: false },
+                            { id: 2, label: "<stmt>", x: 450, y: 110, parent: 0, isNT: true },
+                            { id: 3, label: "end", x: 700, y: 110, parent: 0, isNT: false },
+                            { id: 4, label: "<var>", x: 340, y: 185, parent: 2, isNT: true },
+                            { id: 5, label: "=", x: 450, y: 185, parent: 2, isNT: false },
+                            { id: 6, label: "<exp>", x: 560, y: 185, parent: 2, isNT: true },
+                            { id: 7, label: "x", x: 340, y: 260, parent: 4, isNT: false },
+                            { id: 8, label: "<var>", x: 560, y: 260, parent: 6, isNT: true },
+                            { id: 9, label: "y", x: 560, y: 330, parent: 8, isNT: false },
+                        ], rule: "<var> → y — Tree complete! ✅"
+                    },
+                ]
+            },
+            {
+                title: "A = B * C",
+                steps: [
+                    { nodes: [{ id: 0, label: "<program>", x: 450, y: 40, parent: -1, isNT: true }] },
+                    {
+                        nodes: [
+                            { id: 0, label: "<program>", x: 450, y: 40, parent: -1, isNT: true },
+                            { id: 1, label: "begin", x: 180, y: 110, parent: 0, isNT: false },
+                            { id: 2, label: "<stmt>", x: 450, y: 110, parent: 0, isNT: true },
+                            { id: 3, label: "end", x: 720, y: 110, parent: 0, isNT: false },
+                        ], rule: "<program> → begin <stmt> end"
+                    },
+                    {
+                        nodes: [
+                            { id: 0, label: "<program>", x: 450, y: 40, parent: -1, isNT: true },
+                            { id: 1, label: "begin", x: 180, y: 110, parent: 0, isNT: false },
+                            { id: 2, label: "<stmt>", x: 450, y: 110, parent: 0, isNT: true },
+                            { id: 3, label: "end", x: 720, y: 110, parent: 0, isNT: false },
+                            { id: 4, label: "<var>", x: 300, y: 185, parent: 2, isNT: true },
+                            { id: 5, label: "=", x: 450, y: 185, parent: 2, isNT: false },
+                            { id: 6, label: "<exp>", x: 600, y: 185, parent: 2, isNT: true },
+                        ], rule: "<stmt> → <var> = <exp>"
+                    },
+                    {
+                        nodes: [
+                            { id: 0, label: "<program>", x: 450, y: 40, parent: -1, isNT: true },
+                            { id: 1, label: "begin", x: 180, y: 110, parent: 0, isNT: false },
+                            { id: 2, label: "<stmt>", x: 450, y: 110, parent: 0, isNT: true },
+                            { id: 3, label: "end", x: 720, y: 110, parent: 0, isNT: false },
+                            { id: 4, label: "<var>", x: 300, y: 185, parent: 2, isNT: true },
+                            { id: 5, label: "=", x: 450, y: 185, parent: 2, isNT: false },
+                            { id: 6, label: "<exp>", x: 600, y: 185, parent: 2, isNT: true },
+                            { id: 7, label: "A", x: 300, y: 260, parent: 4, isNT: false },
+                        ], rule: "<var> → A"
+                    },
+                    {
+                        nodes: [
+                            { id: 0, label: "<program>", x: 450, y: 40, parent: -1, isNT: true },
+                            { id: 1, label: "begin", x: 180, y: 110, parent: 0, isNT: false },
+                            { id: 2, label: "<stmt>", x: 450, y: 110, parent: 0, isNT: true },
+                            { id: 3, label: "end", x: 720, y: 110, parent: 0, isNT: false },
+                            { id: 4, label: "<var>", x: 300, y: 185, parent: 2, isNT: true },
+                            { id: 5, label: "=", x: 450, y: 185, parent: 2, isNT: false },
+                            { id: 6, label: "<exp>", x: 600, y: 185, parent: 2, isNT: true },
+                            { id: 7, label: "A", x: 300, y: 260, parent: 4, isNT: false },
+                            { id: 8, label: "<var>", x: 510, y: 260, parent: 6, isNT: true },
+                            { id: 9, label: "*", x: 620, y: 260, parent: 6, isNT: false },
+                            { id: 10, label: "<exp>", x: 730, y: 260, parent: 6, isNT: true },
+                        ], rule: "<exp> → <var> * <exp>"
+                    },
+                    {
+                        nodes: [
+                            { id: 0, label: "<program>", x: 450, y: 40, parent: -1, isNT: true },
+                            { id: 1, label: "begin", x: 180, y: 110, parent: 0, isNT: false },
+                            { id: 2, label: "<stmt>", x: 450, y: 110, parent: 0, isNT: true },
+                            { id: 3, label: "end", x: 720, y: 110, parent: 0, isNT: false },
+                            { id: 4, label: "<var>", x: 300, y: 185, parent: 2, isNT: true },
+                            { id: 5, label: "=", x: 450, y: 185, parent: 2, isNT: false },
+                            { id: 6, label: "<exp>", x: 600, y: 185, parent: 2, isNT: true },
+                            { id: 7, label: "A", x: 300, y: 260, parent: 4, isNT: false },
+                            { id: 8, label: "<var>", x: 510, y: 260, parent: 6, isNT: true },
+                            { id: 9, label: "*", x: 620, y: 260, parent: 6, isNT: false },
+                            { id: 10, label: "<exp>", x: 730, y: 260, parent: 6, isNT: true },
+                            { id: 11, label: "B", x: 510, y: 335, parent: 8, isNT: false },
+                        ], rule: "<var> → B"
+                    },
+                    {
+                        nodes: [
+                            { id: 0, label: "<program>", x: 450, y: 40, parent: -1, isNT: true },
+                            { id: 1, label: "begin", x: 180, y: 110, parent: 0, isNT: false },
+                            { id: 2, label: "<stmt>", x: 450, y: 110, parent: 0, isNT: true },
+                            { id: 3, label: "end", x: 720, y: 110, parent: 0, isNT: false },
+                            { id: 4, label: "<var>", x: 300, y: 185, parent: 2, isNT: true },
+                            { id: 5, label: "=", x: 450, y: 185, parent: 2, isNT: false },
+                            { id: 6, label: "<exp>", x: 600, y: 185, parent: 2, isNT: true },
+                            { id: 7, label: "A", x: 300, y: 260, parent: 4, isNT: false },
+                            { id: 8, label: "<var>", x: 510, y: 260, parent: 6, isNT: true },
+                            { id: 9, label: "*", x: 620, y: 260, parent: 6, isNT: false },
+                            { id: 10, label: "<exp>", x: 730, y: 260, parent: 6, isNT: true },
+                            { id: 11, label: "B", x: 510, y: 335, parent: 8, isNT: false },
+                            { id: 12, label: "<var>", x: 730, y: 335, parent: 10, isNT: true },
+                        ], rule: "<exp> → <var>"
+                    },
+                    {
+                        nodes: [
+                            { id: 0, label: "<program>", x: 450, y: 40, parent: -1, isNT: true },
+                            { id: 1, label: "begin", x: 180, y: 110, parent: 0, isNT: false },
+                            { id: 2, label: "<stmt>", x: 450, y: 110, parent: 0, isNT: true },
+                            { id: 3, label: "end", x: 720, y: 110, parent: 0, isNT: false },
+                            { id: 4, label: "<var>", x: 300, y: 185, parent: 2, isNT: true },
+                            { id: 5, label: "=", x: 450, y: 185, parent: 2, isNT: false },
+                            { id: 6, label: "<exp>", x: 600, y: 185, parent: 2, isNT: true },
+                            { id: 7, label: "A", x: 300, y: 260, parent: 4, isNT: false },
+                            { id: 8, label: "<var>", x: 510, y: 260, parent: 6, isNT: true },
+                            { id: 9, label: "*", x: 620, y: 260, parent: 6, isNT: false },
+                            { id: 10, label: "<exp>", x: 730, y: 260, parent: 6, isNT: true },
+                            { id: 11, label: "B", x: 510, y: 335, parent: 8, isNT: false },
+                            { id: 12, label: "<var>", x: 730, y: 335, parent: 10, isNT: true },
+                            { id: 13, label: "C", x: 730, y: 405, parent: 12, isNT: false },
+                        ], rule: "<var> → C — Tree complete! ✅"
+                    },
+                ]
+            }
+        ];
+
+        function drawTree(step) {
+            const canvas = document.getElementById('treeCanvas');
+            const ctx = canvas.getContext('2d');
+            const dpr = window.devicePixelRatio || 1;
+            // scale for HiDPI
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const treeData = TREE_EXAMPLES[currentTreeExample];
+            if (!treeData || !treeData.steps[step]) return;
+
+            const nodes = treeData.steps[step].nodes;
+            const nodeMap = {};
+            nodes.forEach(n => nodeMap[n.id] = n);
+
+            // Draw edges first
+            ctx.lineWidth = 1.5;
+            nodes.forEach(n => {
+                if (n.parent >= 0 && nodeMap[n.parent]) {
+                    const p = nodeMap[n.parent];
+                    ctx.strokeStyle = 'rgba(100,110,140,0.5)';
+                    ctx.beginPath();
+                    ctx.moveTo(p.x, p.y + 16);
+                    ctx.lineTo(n.x, n.y - 16);
+                    ctx.stroke();
+                }
+            });
+
+            // Draw nodes
+            nodes.forEach((n, i) => {
+                const isLast = i === nodes.length - 1;
+                const pad = 10;
+                ctx.font = 'bold 13px Consolas, monospace';
+                const w = ctx.measureText(n.label).width + pad * 2;
+                const h = 32;
+                const x = n.x - w / 2, y = n.y - h / 2;
+
+                if (n.isNT) {
+                    ctx.fillStyle = isLast ? 'rgba(247,151,22,0.2)' : 'rgba(124,106,247,0.15)';
+                    ctx.strokeStyle = isLast ? '#f97316' : '#7c6af7';
+                } else {
+                    ctx.fillStyle = 'rgba(74,222,128,0.1)';
+                    ctx.strokeStyle = '#4ade80';
+                }
+                ctx.lineWidth = isLast ? 2 : 1.5;
+                ctx.beginPath();
+                ctx.roundRect(x, y, w, h, 6);
+                ctx.fill(); ctx.stroke();
+
+                ctx.fillStyle = n.isNT ? (isLast ? '#f97316' : '#a78bfa') : '#4ade80';
+                ctx.font = 'bold 13px Consolas, monospace';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(n.label, n.x, n.y);
+            });
+        }
+
+        function loadTreeExample() {
+            currentTreeExample = parseInt(document.getElementById('treeExampleSelect').value);
+            treeStep = 0;
+            renderTreeStep();
+        }
+
+        function renderTreeStep() {
+            const treeData = TREE_EXAMPLES[currentTreeExample];
+            if (!treeData) return;
+            document.getElementById('treeCounter').textContent = `Step ${treeStep} / ${treeData.steps.length - 1}`;
+            document.getElementById('treePrev').disabled = treeStep === 0;
+            document.getElementById('treeNext').disabled = treeStep === treeData.steps.length - 1;
+
+            const step = treeData.steps[treeStep];
+            if (step.rule) {
+                document.getElementById('treeRuleBox').style.display = 'block';
+                document.getElementById('treeRuleText').innerHTML = colorizeRule(escHtml(step.rule));
+            } else {
+                document.getElementById('treeRuleBox').style.display = 'none';
+            }
+            drawTree(treeStep);
+        }
+
+        function nextTreeStep() { const t = TREE_EXAMPLES[currentTreeExample]; if (treeStep < t.steps.length - 1) { treeStep++; renderTreeStep(); } }
+        function prevTreeStep() { if (treeStep > 0) { treeStep--; renderTreeStep(); } }
+        function resetTree() { treeStep = 0; renderTreeStep(); }
+
+        // ═══════════════════════════════════════════════════════════
+        // PARADIGMS TAB
+        // ═══════════════════════════════════════════════════════════
+        function renderParadigms() {
+            const grid = document.getElementById('paradigmGrid');
+            grid.innerHTML = PARADIGMS.map((p, i) => `
+    <div class="paradigm-card" style="border-color:${p.color}44;background:${p.color}11;" onclick="showParadigm(${i})">
+      <h3 style="color:${p.color};">${p.icon} ${p.name}</h3>
+      <p>${p.desc}</p>
+      <div class="lang-tags">${p.langs.map(l => `<span class="badge ${p.badge}">${l}</span>`).join('')}</div>
+    </div>
+  `).join('');
+        }
+
+        function showParadigm(i) {
+            const p = PARADIGMS[i];
+            const detail = document.getElementById('paradigmDetail');
+            detail.style.display = 'block';
+            document.getElementById('paradigmDetailContent').innerHTML = `
+    <h2 style="color:${p.color};margin-bottom:10px;">${p.icon} ${p.name}</h2>
+    <p style="color:var(--muted);font-size:0.88rem;margin-bottom:14px;line-height:1.6;">${p.detail}</p>
+    <h3 style="margin-bottom:8px;">Code Example</h3>
+    <div class="code-block"><pre style="margin:0;white-space:pre-wrap;">${escHtml(p.code)}</pre></div>
+  `;
+            detail.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        // ═══════════════════════════════════════════════════════════
+        // TYPE SYSTEMS TAB
+        // ═══════════════════════════════════════════════════════════
+        function showTypeExample(key) {
+            const ex = TYPE_EXAMPLES[key];
+            const box = document.getElementById('typeExampleBox');
+            box.innerHTML = `
+    <h3 style="margin-bottom:10px;">${ex.title}</h3>
+    <div class="code-block"><pre style="margin:0;white-space:pre-wrap;">${escHtml(ex.code)}</pre></div>
+    <div class="info" style="margin-top:12px;">${ex.explain}</div>
+  `;
+        }
+
+        function renderErrorQuiz() {
+            const container = document.getElementById('errorQuiz');
+            container.innerHTML = ERROR_QUIZ_DATA.map((item, i) =>
+                `<div style="margin-bottom:14px;">
+      <div class="code-block" style="margin-bottom:6px;font-size:0.82rem;">${escHtml(item.code)}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        ${['Syntax Error', 'Semantic Error', 'Runtime Error', 'Logic Error'].map(opt =>
+                    `<button class="btn btn-secondary" style="font-size:0.78rem;padding:5px 10px;" onclick="checkErrorType(this,'${opt}','${item.type}',${i})">${opt}</button>`
+                ).join('')}
+      </div>
+      <div id="errorFeedback${i}" style="font-size:0.8rem;margin-top:6px;display:none;color:var(--accent2);">${item.explain}</div>
+    </div>`
+            ).join('');
+        }
+
+        function checkErrorType(btn, chosen, correct, i) {
+            const parent = btn.parentElement;
+            parent.querySelectorAll('button').forEach(b => {
+                b.disabled = true;
+                b.style.opacity = '0.5';
+                if (b.textContent === correct) { b.style.opacity = '1'; b.style.color = 'var(--green)'; b.style.borderColor = 'var(--green)'; }
+            });
+            btn.style.opacity = '1';
+            if (chosen === correct) { btn.style.color = 'var(--green)'; btn.style.borderColor = 'var(--green)'; }
+            else { btn.style.color = 'var(--red)'; btn.style.borderColor = 'var(--red)'; }
+            document.getElementById('errorFeedback' + i).style.display = 'block';
+        }
+
+        // ═══════════════════════════════════════════════════════════
+        // MEMORY TAB
+        // ═══════════════════════════════════════════════════════════
+        function loadMemScenario() {
+            currentMemScenario = parseInt(document.getElementById('memScenario').value);
+            memStep = 0;
+            renderMemStep();
+        }
+
+        function renderMemStep() {
+            const scenario = MEM_SCENARIOS[currentMemScenario];
+            const step = scenario.steps[memStep];
+            document.getElementById('memCounter').textContent = `Step ${memStep} / ${scenario.steps.length - 1}`;
+            document.getElementById('memPrev').disabled = memStep === 0;
+            document.getElementById('memNext').disabled = memStep === scenario.steps.length - 1;
+
+            // Code display with highlighted line
+            document.getElementById('memCodeDisplay').innerHTML =
+                scenario.code.map((line, i) =>
+                    `<div style="${i === step.code_line ? 'background:rgba(247,151,22,0.15);border-left:3px solid var(--accent3);padding-left:8px;' : 'padding-left:11px;'}">${escHtml(line) || ' '}</div>`
+                ).join('');
+
+            // Stack
+            const stackEl = document.getElementById('stackDisplay');
+            stackEl.innerHTML = [...step.stack].reverse().map(cell =>
+                `<div class="mem-cell stack" onclick="alert('${cell.label}\\n\\nStack frame — automatically managed.')">${escHtml(cell.label)}</div>`
+            ).join('') || '<div style="color:var(--muted);font-size:0.8rem;padding:8px;">empty</div>';
+
+            // Heap
+            const heapEl = document.getElementById('heapDisplay');
+            heapEl.innerHTML = step.heap.map(cell =>
+                `<div class="mem-cell heap" onclick="alert('${cell.label}\\n\\nHeap — manually allocated.')">${escHtml(cell.label)}</div>`
+            ).join('') || '<div style="color:var(--muted);font-size:0.8rem;padding:8px;">empty</div>';
+
+            // Registers
+            const regEl = document.getElementById('regDisplay');
+            regEl.innerHTML = step.reg.map(r =>
+                `<div class="mem-cell" style="border-left:3px solid var(--yellow);">${escHtml(r)}</div>`
+            ).join('');
+
+            // Explain
+            const explainBox = document.getElementById('memExplain');
+            explainBox.style.display = 'block';
+            document.getElementById('memExplainText').textContent = step.explain;
+        }
+
+        function prevMemStep() { if (memStep > 0) { memStep--; renderMemStep(); } }
+        function nextMemStep() { const s = MEM_SCENARIOS[currentMemScenario]; if (memStep < s.steps.length - 1) { memStep++; renderMemStep(); } }
+        function resetMem() { memStep = 0; renderMemStep(); }
+
+        // ═══════════════════════════════════════════════════════════
+        // QUIZ TAB
+        // ═══════════════════════════════════════════════════════════
+        function initQuiz() {
+            quizOrder = QUIZ_QUESTIONS.map((_, i) => i);
+            quizAnswered = new Array(QUIZ_QUESTIONS.length).fill(null);
+            quizCorrect = 0;
+            renderQuiz();
+        }
+
+        function shuffleQuiz() {
+            quizOrder = [...quizOrder].sort(() => Math.random() - 0.5);
+            quizAnswered = new Array(QUIZ_QUESTIONS.length).fill(null);
+            quizCorrect = 0;
+            renderQuiz();
+        }
+
+        function resetQuizScores() {
+            quizAnswered = new Array(QUIZ_QUESTIONS.length).fill(null);
+            quizCorrect = 0;
+            renderQuiz();
+        }
+
+        function renderQuiz() {
+            const container = document.getElementById('quizContainer');
+            container.innerHTML = quizOrder.map((qi, displayIdx) => {
+                const q = QUIZ_QUESTIONS[qi];
+                const answered = quizAnswered[qi];
+                return `
+      <div class="card" id="q${qi}" style="margin-bottom:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;">
+          <div style="font-size:0.95rem;font-weight:600;flex:1;">Q${displayIdx + 1}. ${q.q}</div>
+          ${answered !== null ? (answered ? '<span class="badge badge-green">✓ Correct</span>' : '<span class="badge badge-red">✗ Wrong</span>') : ''}
+        </div>
+        ${q.opts.map((opt, oi) => {
+                    let cls = 'quiz-option';
+                    if (answered !== null) {
+                        cls += ' disabled';
+                        if (oi === q.ans) cls += ' correct';
+                        else if (answered === false && oi === quizAnswered[qi + '_chosen']) cls += ' wrong';
+                    }
+                    return `<div class="${cls}" onclick="answerQuiz(${qi},${oi},${q.ans})">${opt}</div>`;
+                }).join('')}
+        <div class="quiz-explanation ${answered !== null ? 'show' : ''}" id="exp${qi}">${q.exp}</div>
+      </div>`;
+            }).join('');
+            updateQuizScore();
+        }
+
+        function answerQuiz(qi, chosen, correct) {
+            if (quizAnswered[qi] !== null) return;
+            const isCorrect = chosen === correct;
+            quizAnswered[qi] = isCorrect;
+            quizAnswered[qi + '_chosen'] = chosen;
+            if (isCorrect) quizCorrect++;
+
+            const card = document.getElementById('q' + qi);
+            const q = QUIZ_QUESTIONS[qi];
+            card.querySelectorAll('.quiz-option').forEach((el, oi) => {
+                el.classList.add('disabled');
+                if (oi === q.ans) el.classList.add('correct');
+                else if (oi === chosen && !isCorrect) el.classList.add('wrong');
+            });
+            const exp = document.getElementById('exp' + qi);
+            exp.classList.add('show');
+            card.querySelector('div').innerHTML += isCorrect
+                ? ' <span class="badge badge-green">✓ Correct</span>'
+                : ' <span class="badge badge-red">✗ Wrong</span>';
+
+            updateQuizScore();
+        }
+
+        function updateQuizScore() {
+            const answered = quizAnswered.filter(a => a !== null && typeof a === 'boolean').length;
+            document.getElementById('quizScore').textContent = `Score: ${quizCorrect} / ${answered} answered`;
+            document.getElementById('quizProgress').style.width = `${answered / QUIZ_QUESTIONS.length * 100}%`;
+        }
+
+        // ═══════════════════════════════════════════════════════════
+        // INIT
+        // ═══════════════════════════════════════════════════════════
+        window.addEventListener('load', () => {
+            loadExample();
+            renderGrammarTab();
+            renderParadigms();
+            renderErrorQuiz();
+            renderTreeStep();
+            loadMemScenario();
+            initQuiz();
+        });
+    </script>
+</body>
+
+</html>
