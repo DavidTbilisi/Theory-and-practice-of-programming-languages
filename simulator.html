@@ -667,6 +667,20 @@
                     steps</summary>
                 <div class="history-list" id="allSteps" style="margin-top:10px;"></div>
             </details>
+
+            <!-- Derivation Graph View -->
+            <div style="margin-top:14px;">
+                <button class="btn btn-secondary" id="graphViewBtn" onclick="toggleGraphView()">📊 Show as
+                    Graph</button>
+                <div id="graphViewPanel" style="display:none;margin-top:14px;">
+                    <div style="font-size:0.8rem;color:var(--muted);margin-bottom:8px;">Each box is a sentential form.
+                        Click any box to jump to that step. The orange label on each arrow shows which rule was applied.
+                    </div>
+                    <div id="derivGraphContainer"
+                        style="overflow-y:auto;max-height:520px;background:#0d0f18;border-radius:10px;padding:20px 16px;border:1px solid var(--border);">
+                    </div>
+                </div>
+            </div>
         </div>
 
         <!-- Grammar for selected example -->
@@ -682,7 +696,8 @@
                 <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;font-size:0.88rem;">
                     <div><span class="nt">&lt;nonterminal&gt;</span> — can still be replaced by a rule</div>
                     <div><span class="t">terminal</span> — final symbol, cannot be replaced</div>
-                    <div><span class="hl">&lt;highlighted&gt;</span> — the nonterminal being replaced <em>this step</em></div>
+                    <div><span class="hl">&lt;highlighted&gt;</span> — the nonterminal being replaced <em>this step</em>
+                    </div>
                 </div>
             </div>
             <div class="card">
@@ -690,7 +705,9 @@
                 <p style="font-size:0.85rem;color:var(--muted);line-height:1.6;">
                     Start from <span class="nt">&lt;program&gt;</span>. Always replace the <strong>leftmost</strong>
                     nonterminal first. Keep applying rules until the string contains only terminals.
-                    This is exactly what a <span data-tip="A parser reads tokens and verifies/builds the grammar structure">parser</span> does when it validates your code against a grammar.
+                    This is exactly what a <span
+                        data-tip="A parser reads tokens and verifies/builds the grammar structure">parser</span> does
+                    when it validates your code against a grammar.
                 </p>
             </div>
         </div>
@@ -702,29 +719,62 @@
             <!-- KEY TERMS -->
             <h3 style="margin-bottom:10px;color:var(--accent2);">Key Definitions</h3>
             <div class="grid-2" style="gap:10px;margin-bottom:20px;">
-                <div style="background:var(--surface2);border-radius:10px;padding:14px;border-left:3px solid var(--nonterminal);">
-                    <div style="font-size:0.72rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:5px;">Grammar</div>
-                    <div style="font-size:0.88rem;line-height:1.6;">A set of <strong>rules (productions)</strong> that describe what sentences a language allows. Written in BNF. Like a recipe book — each rule says "this thing can be made from these ingredients."</div>
+                <div
+                    style="background:var(--surface2);border-radius:10px;padding:14px;border-left:3px solid var(--nonterminal);">
+                    <div
+                        style="font-size:0.72rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:5px;">
+                        Grammar</div>
+                    <div style="font-size:0.88rem;line-height:1.6;">A set of <strong>rules (productions)</strong> that
+                        describe what sentences a language allows. Written in BNF. Like a recipe book — each rule says
+                        "this thing can be made from these ingredients."</div>
                 </div>
-                <div style="background:var(--surface2);border-radius:10px;padding:14px;border-left:3px solid var(--nonterminal);">
-                    <div style="font-size:0.72rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:5px;">Nonterminal</div>
-                    <div style="font-size:0.88rem;line-height:1.6;">Written as <span class="nt">&lt;name&gt;</span>. A <strong>placeholder</strong> that must still be expanded. Think of it as a category: <span class="nt">&lt;var&gt;</span> means "some variable", not a specific one yet.</div>
+                <div
+                    style="background:var(--surface2);border-radius:10px;padding:14px;border-left:3px solid var(--nonterminal);">
+                    <div
+                        style="font-size:0.72rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:5px;">
+                        Nonterminal</div>
+                    <div style="font-size:0.88rem;line-height:1.6;">Written as <span class="nt">&lt;name&gt;</span>. A
+                        <strong>placeholder</strong> that must still be expanded. Think of it as a category: <span
+                            class="nt">&lt;var&gt;</span> means "some variable", not a specific one yet.
+                    </div>
                 </div>
-                <div style="background:var(--surface2);border-radius:10px;padding:14px;border-left:3px solid var(--terminal);">
-                    <div style="font-size:0.72rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:5px;">Terminal</div>
-                    <div style="font-size:0.88rem;line-height:1.6;">An <strong>actual token</strong> — a real symbol in the final code. <span class="t">begin</span>, <span class="t">A</span>, <span class="t">=</span>, <span class="t">;</span> are all terminals. They cannot be expanded further. <em>Terminal = the end of the road.</em></div>
+                <div
+                    style="background:var(--surface2);border-radius:10px;padding:14px;border-left:3px solid var(--terminal);">
+                    <div
+                        style="font-size:0.72rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:5px;">
+                        Terminal</div>
+                    <div style="font-size:0.88rem;line-height:1.6;">An <strong>actual token</strong> — a real symbol in
+                        the final code. <span class="t">begin</span>, <span class="t">A</span>, <span
+                            class="t">=</span>, <span class="t">;</span> are all terminals. They cannot be expanded
+                        further. <em>Terminal = the end of the road.</em></div>
                 </div>
-                <div style="background:var(--surface2);border-radius:10px;padding:14px;border-left:3px solid var(--accent2);">
-                    <div style="font-size:0.72rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:5px;">Sentential Form</div>
-                    <div style="font-size:0.88rem;line-height:1.6;">Any string produced <strong>during</strong> a derivation. It can contain both nonterminals and terminals. The start symbol is a sentential form; the final sentence (all terminals) is one too.</div>
+                <div
+                    style="background:var(--surface2);border-radius:10px;padding:14px;border-left:3px solid var(--accent2);">
+                    <div
+                        style="font-size:0.72rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:5px;">
+                        Sentential Form</div>
+                    <div style="font-size:0.88rem;line-height:1.6;">Any string produced <strong>during</strong> a
+                        derivation. It can contain both nonterminals and terminals. The start symbol is a sentential
+                        form; the final sentence (all terminals) is one too.</div>
                 </div>
-                <div style="background:var(--surface2);border-radius:10px;padding:14px;border-left:3px solid var(--accent);">
-                    <div style="font-size:0.72rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:5px;">Production Rule</div>
-                    <div style="font-size:0.88rem;line-height:1.6;">Written as <code class="mono" style="font-size:0.82rem;"><span class="nt">&lt;X&gt;</span> → something</code>. It says: "nonterminal X <strong>can become</strong> this." Multiple alternatives are separated by <span style="color:var(--yellow);">|</span> (OR).</div>
+                <div
+                    style="background:var(--surface2);border-radius:10px;padding:14px;border-left:3px solid var(--accent);">
+                    <div
+                        style="font-size:0.72rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:5px;">
+                        Production Rule</div>
+                    <div style="font-size:0.88rem;line-height:1.6;">Written as <code class="mono"
+                            style="font-size:0.82rem;"><span class="nt">&lt;X&gt;</span> → something</code>. It says:
+                        "nonterminal X <strong>can become</strong> this." Multiple alternatives are separated by <span
+                            style="color:var(--yellow);">|</span> (OR).</div>
                 </div>
-                <div style="background:var(--surface2);border-radius:10px;padding:14px;border-left:3px solid var(--accent3);">
-                    <div style="font-size:0.72rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:5px;">Derivation</div>
-                    <div style="font-size:0.88rem;line-height:1.6;">The <strong>sequence of steps</strong> from start symbol to a final sentence. Each step applies exactly one production rule to replace one nonterminal. Denoted <span style="color:var(--yellow);">⇒</span> (derives).</div>
+                <div
+                    style="background:var(--surface2);border-radius:10px;padding:14px;border-left:3px solid var(--accent3);">
+                    <div
+                        style="font-size:0.72rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:5px;">
+                        Derivation</div>
+                    <div style="font-size:0.88rem;line-height:1.6;">The <strong>sequence of steps</strong> from start
+                        symbol to a final sentence. Each step applies exactly one production rule to replace one
+                        nonterminal. Denoted <span style="color:var(--yellow);">⇒</span> (derives).</div>
                 </div>
             </div>
 
@@ -733,24 +783,43 @@
             <div style="background:var(--surface2);border-radius:10px;padding:16px;margin-bottom:20px;">
                 <div style="display:flex;flex-direction:column;gap:10px;">
                     <div style="display:flex;gap:14px;align-items:flex-start;">
-                        <div style="background:var(--accent);color:white;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.82rem;flex-shrink:0;">1</div>
-                        <div style="font-size:0.88rem;line-height:1.6;"><strong>Start</strong> with the grammar's start symbol (usually <span class="nt">&lt;program&gt;</span>). This is your first sentential form.</div>
+                        <div
+                            style="background:var(--accent);color:white;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.82rem;flex-shrink:0;">
+                            1</div>
+                        <div style="font-size:0.88rem;line-height:1.6;"><strong>Start</strong> with the grammar's start
+                            symbol (usually <span class="nt">&lt;program&gt;</span>). This is your first sentential
+                            form.</div>
                     </div>
                     <div style="display:flex;gap:14px;align-items:flex-start;">
-                        <div style="background:var(--accent);color:white;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.82rem;flex-shrink:0;">2</div>
-                        <div style="font-size:0.88rem;line-height:1.6;"><strong>Find</strong> the <em>leftmost</em> nonterminal in the current sentential form — scan left to right, take the first <span class="nt">&lt;angle bracket&gt;</span> you encounter.</div>
+                        <div
+                            style="background:var(--accent);color:white;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.82rem;flex-shrink:0;">
+                            2</div>
+                        <div style="font-size:0.88rem;line-height:1.6;"><strong>Find</strong> the <em>leftmost</em>
+                            nonterminal in the current sentential form — scan left to right, take the first <span
+                                class="nt">&lt;angle bracket&gt;</span> you encounter.</div>
                     </div>
                     <div style="display:flex;gap:14px;align-items:flex-start;">
-                        <div style="background:var(--accent);color:white;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.82rem;flex-shrink:0;">3</div>
-                        <div style="font-size:0.88rem;line-height:1.6;"><strong>Choose</strong> a production rule for that nonterminal (e.g. <span class="nt">&lt;exp&gt;</span> → <span class="nt">&lt;var&gt;</span> * <span class="nt">&lt;exp&gt;</span>). Replace the nonterminal with the rule's right-hand side.</div>
+                        <div
+                            style="background:var(--accent);color:white;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.82rem;flex-shrink:0;">
+                            3</div>
+                        <div style="font-size:0.88rem;line-height:1.6;"><strong>Choose</strong> a production rule for
+                            that nonterminal (e.g. <span class="nt">&lt;exp&gt;</span> → <span
+                                class="nt">&lt;var&gt;</span> * <span class="nt">&lt;exp&gt;</span>). Replace the
+                            nonterminal with the rule's right-hand side.</div>
                     </div>
                     <div style="display:flex;gap:14px;align-items:flex-start;">
-                        <div style="background:var(--accent);color:white;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.82rem;flex-shrink:0;">4</div>
-                        <div style="font-size:0.88rem;line-height:1.6;"><strong>Repeat</strong> steps 2–3 until no nonterminals remain. The result is a valid sentence in the language.</div>
+                        <div
+                            style="background:var(--accent);color:white;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.82rem;flex-shrink:0;">
+                            4</div>
+                        <div style="font-size:0.88rem;line-height:1.6;"><strong>Repeat</strong> steps 2–3 until no
+                            nonterminals remain. The result is a valid sentence in the language.</div>
                     </div>
                     <div style="display:flex;gap:14px;align-items:flex-start;">
-                        <div style="background:var(--green);color:#052e16;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.82rem;flex-shrink:0;">✓</div>
-                        <div style="font-size:0.88rem;line-height:1.6;"><strong>Done</strong> when all symbols are terminals. The string is in the language defined by the grammar.</div>
+                        <div
+                            style="background:var(--green);color:#052e16;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.82rem;flex-shrink:0;">
+                            ✓</div>
+                        <div style="font-size:0.88rem;line-height:1.6;"><strong>Done</strong> when all symbols are
+                            terminals. The string is in the language defined by the grammar.</div>
                     </div>
                 </div>
             </div>
@@ -758,36 +827,59 @@
             <!-- MNEMONICS -->
             <h3 style="margin-bottom:10px;color:var(--accent2);">Mnemonics — How to Remember</h3>
             <div class="grid-2" style="gap:10px;margin-bottom:20px;">
-                <div style="background:rgba(124,106,247,0.08);border:1px solid rgba(124,106,247,0.25);border-radius:10px;padding:14px;">
+                <div
+                    style="background:rgba(124,106,247,0.08);border:1px solid rgba(124,106,247,0.25);border-radius:10px;padding:14px;">
                     <div style="font-size:1.1rem;margin-bottom:6px;">🌅 "Sun rises in the East"</div>
-                    <div style="font-size:0.85rem;color:var(--muted);line-height:1.6;">Just like you read — <strong>left to right</strong>. Always expand the first (leftmost) unexpanded symbol you see. Never skip ahead.</div>
+                    <div style="font-size:0.85rem;color:var(--muted);line-height:1.6;">Just like you read — <strong>left
+                            to right</strong>. Always expand the first (leftmost) unexpanded symbol you see. Never skip
+                        ahead.</div>
                 </div>
-                <div style="background:rgba(94,234,212,0.08);border:1px solid rgba(94,234,212,0.25);border-radius:10px;padding:14px;">
+                <div
+                    style="background:rgba(94,234,212,0.08);border:1px solid rgba(94,234,212,0.25);border-radius:10px;padding:14px;">
                     <div style="font-size:1.1rem;margin-bottom:6px;">🧅 "Peeling an Onion"</div>
-                    <div style="font-size:0.85rem;color:var(--muted);line-height:1.6;">Each derivation step peels one layer. The outer structure comes first (<span class="nt">&lt;program&gt;</span> → begin…end), then inner details fill in one by one.</div>
+                    <div style="font-size:0.85rem;color:var(--muted);line-height:1.6;">Each derivation step peels one
+                        layer. The outer structure comes first (<span class="nt">&lt;program&gt;</span> → begin…end),
+                        then inner details fill in one by one.</div>
                 </div>
-                <div style="background:rgba(74,222,128,0.08);border:1px solid rgba(74,222,128,0.25);border-radius:10px;padding:14px;">
-                    <div style="font-size:1.1rem;margin-bottom:6px;">🎭 "Nonterminals are Actors, Terminals are Stage Props"</div>
-                    <div style="font-size:0.85rem;color:var(--muted);line-height:1.6;"><span class="nt">&lt;nonterminal&gt;</span> = still in costume, playing a role, will be replaced. <span class="t">terminal</span> = a real object on stage, final, cannot change.</div>
+                <div
+                    style="background:rgba(74,222,128,0.08);border:1px solid rgba(74,222,128,0.25);border-radius:10px;padding:14px;">
+                    <div style="font-size:1.1rem;margin-bottom:6px;">🎭 "Nonterminals are Actors, Terminals are Stage
+                        Props"</div>
+                    <div style="font-size:0.85rem;color:var(--muted);line-height:1.6;"><span
+                            class="nt">&lt;nonterminal&gt;</span> = still in costume, playing a role, will be replaced.
+                        <span class="t">terminal</span> = a real object on stage, final, cannot change.
+                    </div>
                 </div>
-                <div style="background:rgba(249,115,22,0.08);border:1px solid rgba(249,115,22,0.25);border-radius:10px;padding:14px;">
+                <div
+                    style="background:rgba(249,115,22,0.08);border:1px solid rgba(249,115,22,0.25);border-radius:10px;padding:14px;">
                     <div style="font-size:1.1rem;margin-bottom:6px;">📋 "To-Do List"</div>
-                    <div style="font-size:0.85rem;color:var(--muted);line-height:1.6;">A sentential form is a to-do list. <span class="nt">&lt;nonterminals&gt;</span> are unchecked tasks. Each derivation step checks off exactly one item — always the leftmost unchecked one.</div>
+                    <div style="font-size:0.85rem;color:var(--muted);line-height:1.6;">A sentential form is a to-do
+                        list. <span class="nt">&lt;nonterminals&gt;</span> are unchecked tasks. Each derivation step
+                        checks off exactly one item — always the leftmost unchecked one.</div>
                 </div>
-                <div style="background:rgba(250,204,21,0.08);border:1px solid rgba(250,204,21,0.25);border-radius:10px;padding:14px;">
+                <div
+                    style="background:rgba(250,204,21,0.08);border:1px solid rgba(250,204,21,0.25);border-radius:10px;padding:14px;">
                     <div style="font-size:1.1rem;margin-bottom:6px;">🔤 "NT = Not Terminal = Not done yet"</div>
-                    <div style="font-size:0.85rem;color:var(--muted);line-height:1.6;">NT = NonTerminal = <strong>N</strong>ot <strong>T</strong>erminated = still needs work. Terminal = terminated = finished = leaf of the parse tree.</div>
+                    <div style="font-size:0.85rem;color:var(--muted);line-height:1.6;">NT = NonTerminal =
+                        <strong>N</strong>ot <strong>T</strong>erminated = still needs work. Terminal = terminated =
+                        finished = leaf of the parse tree.
+                    </div>
                 </div>
-                <div style="background:rgba(248,113,113,0.08);border:1px solid rgba(248,113,113,0.25);border-radius:10px;padding:14px;">
+                <div
+                    style="background:rgba(248,113,113,0.08);border:1px solid rgba(248,113,113,0.25);border-radius:10px;padding:14px;">
                     <div style="font-size:1.1rem;margin-bottom:6px;">⇒ "Arrow = Becomes"</div>
-                    <div style="font-size:0.85rem;color:var(--muted);line-height:1.6;">Read <code>A ⇒ B</code> as "A <em>becomes</em> B in one step." Read <code>A ⇒* B</code> as "A <em>eventually becomes</em> B in zero or more steps."</div>
+                    <div style="font-size:0.85rem;color:var(--muted);line-height:1.6;">Read <code>A ⇒ B</code> as "A
+                        <em>becomes</em> B in one step." Read <code>A ⇒* B</code> as "A <em>eventually becomes</em> B in
+                        zero or more steps."
+                    </div>
                 </div>
             </div>
 
             <!-- LEFTMOST vs RIGHTMOST -->
             <h3 style="margin-bottom:10px;color:var(--accent2);">Leftmost vs Rightmost Derivation</h3>
             <div class="grid-2" style="gap:10px;margin-bottom:20px;">
-                <div style="background:var(--surface2);border-radius:10px;padding:14px;border-top:2px solid var(--accent);">
+                <div
+                    style="background:var(--surface2);border-radius:10px;padding:14px;border-top:2px solid var(--accent);">
                     <div style="color:var(--accent);font-weight:700;margin-bottom:8px;">Leftmost Derivation (LMD)</div>
                     <ul style="font-size:0.85rem;color:var(--muted);line-height:2;margin-left:14px;">
                         <li>Always expand the <strong>leftmost</strong> nonterminal</li>
@@ -796,13 +888,16 @@
                         <li>Example: LL(1) parsers, recursive descent parsers</li>
                     </ul>
                     <div class="code-block" style="margin-top:10px;font-size:0.78rem;">
-                        <span class="nt">&lt;S&gt;</span> ⇒ <span class="hl">&lt;A&gt;</span> + <span class="nt">&lt;B&gt;</span>  ← expand leftmost<br>
-                        &nbsp;&nbsp;&nbsp;&nbsp;⇒ x + <span class="hl">&lt;B&gt;</span>          ← expand leftmost<br>
+                        <span class="nt">&lt;S&gt;</span> ⇒ <span class="hl">&lt;A&gt;</span> + <span
+                            class="nt">&lt;B&gt;</span> ← expand leftmost<br>
+                        &nbsp;&nbsp;&nbsp;&nbsp;⇒ x + <span class="hl">&lt;B&gt;</span> ← expand leftmost<br>
                         &nbsp;&nbsp;&nbsp;&nbsp;⇒ x + y
                     </div>
                 </div>
-                <div style="background:var(--surface2);border-radius:10px;padding:14px;border-top:2px solid var(--accent2);">
-                    <div style="color:var(--accent2);font-weight:700;margin-bottom:8px;">Rightmost Derivation (RMD)</div>
+                <div
+                    style="background:var(--surface2);border-radius:10px;padding:14px;border-top:2px solid var(--accent2);">
+                    <div style="color:var(--accent2);font-weight:700;margin-bottom:8px;">Rightmost Derivation (RMD)
+                    </div>
                     <ul style="font-size:0.85rem;color:var(--muted);line-height:2;margin-left:14px;">
                         <li>Always expand the <strong>rightmost</strong> nonterminal</li>
                         <li>Constructs the parse tree from right to left</li>
@@ -810,14 +905,18 @@
                         <li>Example: LALR(1) parsers, yacc/bison tools</li>
                     </ul>
                     <div class="code-block" style="margin-top:10px;font-size:0.78rem;">
-                        <span class="nt">&lt;S&gt;</span> ⇒ <span class="nt">&lt;A&gt;</span> + <span class="hl">&lt;B&gt;</span>  ← expand rightmost<br>
-                        &nbsp;&nbsp;&nbsp;&nbsp;⇒ <span class="hl">&lt;A&gt;</span> + y          ← expand rightmost<br>
+                        <span class="nt">&lt;S&gt;</span> ⇒ <span class="nt">&lt;A&gt;</span> + <span
+                            class="hl">&lt;B&gt;</span> ← expand rightmost<br>
+                        &nbsp;&nbsp;&nbsp;&nbsp;⇒ <span class="hl">&lt;A&gt;</span> + y ← expand rightmost<br>
                         &nbsp;&nbsp;&nbsp;&nbsp;⇒ x + y
                     </div>
                 </div>
             </div>
             <div class="info">
-                <strong>Key insight:</strong> Both LMD and RMD produce the <em>same parse tree</em> for an unambiguous grammar — they just build it in a different order. An <strong>ambiguous grammar</strong> is one where the same string has <em>more than one</em> parse tree (different derivation orders lead to structurally different trees).
+                <strong>Key insight:</strong> Both LMD and RMD produce the <em>same parse tree</em> for an unambiguous
+                grammar — they just build it in a different order. An <strong>ambiguous grammar</strong> is one where
+                the same string has <em>more than one</em> parse tree (different derivation orders lead to structurally
+                different trees).
             </div>
 
             <!-- NOTATION QUICK REF -->
@@ -835,32 +934,39 @@
                         <tr style="border-bottom:1px solid var(--border)22;">
                             <td style="padding:8px 12px;font-family:monospace;color:var(--yellow);">→</td>
                             <td style="padding:8px 12px;">"can be replaced by"</td>
-                            <td style="padding:8px 12px;color:var(--muted);">Production rule. <span class="nt">&lt;A&gt;</span> → xyz means nonterminal A can become xyz.</td>
+                            <td style="padding:8px 12px;color:var(--muted);">Production rule. <span
+                                    class="nt">&lt;A&gt;</span> → xyz means nonterminal A can become xyz.</td>
                         </tr>
                         <tr style="border-bottom:1px solid var(--border)22;">
                             <td style="padding:8px 12px;font-family:monospace;color:var(--yellow);">⇒</td>
                             <td style="padding:8px 12px;">"directly derives"</td>
-                            <td style="padding:8px 12px;color:var(--muted);">One derivation step. α ⇒ β means β is obtained from α by applying one production.</td>
+                            <td style="padding:8px 12px;color:var(--muted);">One derivation step. α ⇒ β means β is
+                                obtained from α by applying one production.</td>
                         </tr>
                         <tr style="border-bottom:1px solid var(--border)22;">
                             <td style="padding:8px 12px;font-family:monospace;color:var(--yellow);">⇒*</td>
                             <td style="padding:8px 12px;">"derives (in 0+ steps)"</td>
-                            <td style="padding:8px 12px;color:var(--muted);">Zero or more derivation steps. Used to say "this sentence is in the language."</td>
+                            <td style="padding:8px 12px;color:var(--muted);">Zero or more derivation steps. Used to say
+                                "this sentence is in the language."</td>
                         </tr>
                         <tr style="border-bottom:1px solid var(--border)22;">
                             <td style="padding:8px 12px;font-family:monospace;color:var(--yellow);">|</td>
                             <td style="padding:8px 12px;">"or"</td>
-                            <td style="padding:8px 12px;color:var(--muted);">Separates alternatives. <span class="nt">&lt;A&gt;</span> → x | y means A can become x OR y.</td>
+                            <td style="padding:8px 12px;color:var(--muted);">Separates alternatives. <span
+                                    class="nt">&lt;A&gt;</span> → x | y means A can become x OR y.</td>
                         </tr>
                         <tr style="border-bottom:1px solid var(--border)22;">
-                            <td style="padding:8px 12px;font-family:monospace;color:var(--nonterminal);">&lt;name&gt;</td>
+                            <td style="padding:8px 12px;font-family:monospace;color:var(--nonterminal);">&lt;name&gt;
+                            </td>
                             <td style="padding:8px 12px;">"nonterminal name"</td>
-                            <td style="padding:8px 12px;color:var(--muted);">Angle brackets signal a nonterminal — a placeholder not yet resolved to real code.</td>
+                            <td style="padding:8px 12px;color:var(--muted);">Angle brackets signal a nonterminal — a
+                                placeholder not yet resolved to real code.</td>
                         </tr>
                         <tr>
                             <td style="padding:8px 12px;font-family:monospace;color:var(--terminal);">word</td>
                             <td style="padding:8px 12px;">"terminal / token"</td>
-                            <td style="padding:8px 12px;color:var(--muted);">A literal symbol in the final program. Cannot be expanded. Leaf of the parse tree.</td>
+                            <td style="padding:8px 12px;color:var(--muted);">A literal symbol in the final program.
+                                Cannot be expanded. Leaf of the parse tree.</td>
                         </tr>
                     </tbody>
                 </table>
@@ -949,7 +1055,7 @@
                 <span class="step-counter" id="treeCounter">Step 0</span>
             </div>
             <div style="overflow-x:auto;padding:20px 0;">
-                <canvas id="treeCanvas" width="900" height="380"
+                <canvas id="treeCanvas" width="900" height="520"
                     style="border-radius:10px;background:#0d0f18;max-width:100%;display:block;margin:0 auto;"></canvas>
             </div>
             <div class="rule-box" id="treeRuleBox" style="display:none;">
@@ -1010,7 +1116,8 @@
                                 More flexible, errors at runtime.</p>
                             <div style="margin-top:8px;font-size:0.8rem;">Languages: <span
                                     class="badge badge-orange">Python</span> <span class="badge badge-orange">JS</span>
-                                <span class="badge badge-orange">Ruby</span></div>
+                                <span class="badge badge-orange">Ruby</span>
+                            </div>
                         </div>
                     </div>
                     <h3 style="margin:16px 0 10px;">Type Dimension 2: Conversion Rules</h3>
@@ -1019,7 +1126,8 @@
                             onclick="showTypeExample('strong')">
                             <div class="badge badge-green" style="margin-bottom:6px;">Strong Typing</div>
                             <p style="font-size:0.82rem;color:var(--muted);">Illegal conversions cause an
-                                <strong>error</strong>. No implicit coercion.</p>
+                                <strong>error</strong>. No implicit coercion.
+                            </p>
                         </div>
                         <div class="card" style="background:var(--surface2);cursor:pointer;"
                             onclick="showTypeExample('weak')">
@@ -1664,6 +1772,9 @@ console.log([] + {});   // "[object Object]"
                 el.classList.toggle('current', i === currentStep);
                 if (i === currentStep) el.scrollIntoView({ block: 'nearest' });
             });
+            // Refresh graph view if open
+            const gp = document.getElementById('graphViewPanel');
+            if (gp && gp.style.display !== 'none') renderDerivGraph();
         }
 
         function colorizeForm(form, nextForm, prevForm) {
@@ -1753,7 +1864,87 @@ console.log([] + {});   // "[object Object]"
         function stopAuto() {
             clearInterval(autoTimer);
             autoTimer = null;
+            function toggleGraphView() {
+                const panel = document.getElementById('graphViewPanel');
+                const btn = document.getElementById('graphViewBtn');
+                if (panel.style.display === 'none') {
+                    panel.style.display = 'block';
+                    btn.textContent = '📊 Hide Graph';
+                    renderDerivGraph();
+                } else {
+                    panel.style.display = 'none';
+                    btn.textContent = '📊 Show as Graph';
+                }
+            }
+
+            function renderDerivGraph() {
+                const container = document.getElementById('derivGraphContainer');
+                if (!container) return;
+                const steps = currentExample.steps;
+                container.innerHTML = steps.map((s, i) => {
+                    const isCurrent = i === currentStep;
+                    const isLast = i === steps.length - 1;
+                    // Colorize the sentential form
+                    const formHtml = s.form
+                        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                        .replace(/&lt;[^&]+&gt;/g, m => `<span style="color:#a78bfa;font-weight:700;">${m}</span>`);
+                    let out = '';
+                    // Arrow + rule label between boxes
+                    if (i > 0 && s.rule) {
+                        out += `<div style="display:flex;flex-direction:column;align-items:center;margin:1px 0;">
+                        <div style="width:2px;height:12px;background:rgba(124,106,247,0.35);"></div>
+                        <div style="background:rgba(249,115,22,0.12);border:1px solid rgba(249,115,22,0.35);border-radius:5px;padding:2px 10px;font-size:0.7rem;color:#f97316;font-family:monospace;max-width:94%;text-align:center;word-break:break-word;">${escHtml(s.rule)}</div>
+                        <div style="color:#7c6af7;font-size:0.85rem;line-height:1;">&#8681;</div>
+                    </div>`;
+                    }
+                    out += `<div onclick="gotoStep(${i})" style="cursor:pointer;border-radius:8px;padding:9px 14px;border:2px solid ${isCurrent ? '#7c6af7' : (isLast ? '#4ade80' : '#2e3248')};background:${isCurrent ? 'rgba(124,106,247,0.13)' : (isLast ? 'rgba(74,222,128,0.06)' : '#0d0f18')};font-family:monospace;font-size:0.84rem;word-break:break-word;transition:border-color 0.15s;">
+                    <span style="color:#8892a4;font-size:0.68rem;margin-right:8px;">${i}.</span>${formHtml}${isLast ? ' <span style="color:#4ade80;font-size:0.8rem;">&#10003;</span>' : ''}
+                </div>`;
+                    return out;
+                }).join('');
+            }
+
             document.getElementById('autoBtn').textContent = '▶ Auto';
+        }
+
+        function toggleGraphView() {
+            const panel = document.getElementById('graphViewPanel');
+            const btn = document.getElementById('graphViewBtn');
+            if (panel.style.display === 'none') {
+                panel.style.display = 'block';
+                btn.textContent = '📊 Hide Graph';
+                renderDerivGraph();
+            } else {
+                panel.style.display = 'none';
+                btn.textContent = '📊 Show as Graph';
+            }
+        }
+
+        function renderDerivGraph() {
+            const container = document.getElementById('derivGraphContainer');
+            if (!container) return;
+            const steps = currentExample.steps;
+            container.innerHTML = steps.map((s, i) => {
+                const isCurrent = i === currentStep;
+                const isLast = i === steps.length - 1;
+                // Colorize the sentential form
+                const formHtml = s.form
+                    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                    .replace(/&lt;[^&]+&gt;/g, m => `<span style="color:#a78bfa;font-weight:700;">${m}</span>`);
+                let out = '';
+                // Arrow + rule label between boxes
+                if (i > 0 && s.rule) {
+                    out += `<div style="display:flex;flex-direction:column;align-items:center;margin:1px 0;">
+                        <div style="width:2px;height:12px;background:rgba(124,106,247,0.35);"></div>
+                        <div style="background:rgba(249,115,22,0.12);border:1px solid rgba(249,115,22,0.35);border-radius:5px;padding:2px 10px;font-size:0.7rem;color:#f97316;font-family:monospace;max-width:94%;text-align:center;word-break:break-word;">${escHtml(s.rule)}</div>
+                        <div style="color:#7c6af7;font-size:0.85rem;line-height:1;">&#8681;</div>
+                    </div>`;
+                }
+                out += `<div onclick="gotoStep(${i})" style="cursor:pointer;border-radius:8px;padding:9px 14px;border:2px solid ${isCurrent ? '#7c6af7' : (isLast ? '#4ade80' : '#2e3248')};background:${isCurrent ? 'rgba(124,106,247,0.13)' : (isLast ? 'rgba(74,222,128,0.06)' : '#0d0f18')};font-family:monospace;font-size:0.84rem;word-break:break-word;transition:border-color 0.15s;">
+                    <span style="color:#8892a4;font-size:0.68rem;margin-right:8px;">${i}.</span>${formHtml}${isLast ? ' <span style="color:#4ade80;font-size:0.8rem;">&#10003;</span>' : ''}
+                </div>`;
+                return out;
+            }).join('');
         }
 
         // ═══════════════════════════════════════════════════════════
@@ -1785,226 +1976,125 @@ console.log([] + {});   // "[object Object]"
         // ═══════════════════════════════════════════════════════════
         // PARSE TREE (Canvas)
         // ═══════════════════════════════════════════════════════════
-        const TREE_EXAMPLES = [
-            {
-                title: "x = y",
-                steps: [
-                    { nodes: [{ id: 0, label: "<program>", x: 450, y: 40, parent: -1, isNT: true }] },
+        // Build cumulative parse-tree step arrays from incremental add lists
+        function buildTreeSteps(defs) {
+            const acc = [];
+            let nodes = [];
+            defs.forEach(d => {
+                nodes = nodes.concat(d.add || []);
+                acc.push({ nodes: nodes.slice(), rule: d.rule || null });
+            });
+            return acc;
+        }
+
+        // Auto-layout: compute x,y from parent references only (Reingold-Tilford simplified)
+        function autoLayoutNodes(nodes, canvasW, canvasH) {
+            if (!nodes.length) return nodes;
+        },
+        {
+            title: "A = B * C",
+                steps: buildTreeSteps([
+                    { add: [{ id: 0, label: "<program>", parent: -1, isNT: true }] },
                     {
-                        nodes: [
-                            { id: 0, label: "<program>", x: 450, y: 40, parent: -1, isNT: true },
-                            { id: 1, label: "begin", x: 200, y: 110, parent: 0, isNT: false },
-                            { id: 2, label: "<stmt>", x: 450, y: 110, parent: 0, isNT: true },
-                            { id: 3, label: "end", x: 700, y: 110, parent: 0, isNT: false },
-                        ], rule: "<program> → begin <stmt> end"
-                    },
-                    {
-                        nodes: [
-                            { id: 0, label: "<program>", x: 450, y: 40, parent: -1, isNT: true },
-                            { id: 1, label: "begin", x: 200, y: 110, parent: 0, isNT: false },
-                            { id: 2, label: "<stmt>", x: 450, y: 110, parent: 0, isNT: true },
-                            { id: 3, label: "end", x: 700, y: 110, parent: 0, isNT: false },
-                            { id: 4, label: "<var>", x: 340, y: 185, parent: 2, isNT: true },
-                            { id: 5, label: "=", x: 450, y: 185, parent: 2, isNT: false },
-                            { id: 6, label: "<exp>", x: 560, y: 185, parent: 2, isNT: true },
-                        ], rule: "<stmt> → <var> = <exp>"
-                    },
-                    {
-                        nodes: [
-                            { id: 0, label: "<program>", x: 450, y: 40, parent: -1, isNT: true },
-                            { id: 1, label: "begin", x: 200, y: 110, parent: 0, isNT: false },
-                            { id: 2, label: "<stmt>", x: 450, y: 110, parent: 0, isNT: true },
-                            { id: 3, label: "end", x: 700, y: 110, parent: 0, isNT: false },
-                            { id: 4, label: "<var>", x: 340, y: 185, parent: 2, isNT: true },
-                            { id: 5, label: "=", x: 450, y: 185, parent: 2, isNT: false },
-                            { id: 6, label: "<exp>", x: 560, y: 185, parent: 2, isNT: true },
-                            { id: 7, label: "x", x: 340, y: 260, parent: 4, isNT: false },
-                        ], rule: "<var> → x"
-                    },
-                    {
-                        nodes: [
-                            { id: 0, label: "<program>", x: 450, y: 40, parent: -1, isNT: true },
-                            { id: 1, label: "begin", x: 200, y: 110, parent: 0, isNT: false },
-                            { id: 2, label: "<stmt>", x: 450, y: 110, parent: 0, isNT: true },
-                            { id: 3, label: "end", x: 700, y: 110, parent: 0, isNT: false },
-                            { id: 4, label: "<var>", x: 340, y: 185, parent: 2, isNT: true },
-                            { id: 5, label: "=", x: 450, y: 185, parent: 2, isNT: false },
-                            { id: 6, label: "<exp>", x: 560, y: 185, parent: 2, isNT: true },
-                            { id: 7, label: "x", x: 340, y: 260, parent: 4, isNT: false },
-                            { id: 8, label: "<var>", x: 560, y: 260, parent: 6, isNT: true },
-                        ], rule: "<exp> → <var>"
-                    },
-                    {
-                        nodes: [
-                            { id: 0, label: "<program>", x: 450, y: 40, parent: -1, isNT: true },
-                            { id: 1, label: "begin", x: 200, y: 110, parent: 0, isNT: false },
-                            { id: 2, label: "<stmt>", x: 450, y: 110, parent: 0, isNT: true },
-                            { id: 3, label: "end", x: 700, y: 110, parent: 0, isNT: false },
-                            { id: 4, label: "<var>", x: 340, y: 185, parent: 2, isNT: true },
-                            { id: 5, label: "=", x: 450, y: 185, parent: 2, isNT: false },
-                            { id: 6, label: "<exp>", x: 560, y: 185, parent: 2, isNT: true },
-                            { id: 7, label: "x", x: 340, y: 260, parent: 4, isNT: false },
-                            { id: 8, label: "<var>", x: 560, y: 260, parent: 6, isNT: true },
-                            { id: 9, label: "y", x: 560, y: 330, parent: 8, isNT: false },
-                        ], rule: "<var> → y — Tree complete! ✅"
-                    },
-                ]
+                        add: [{ id: 1, label: "begin", parent: 0, isNT: false }, { id: 2, label: "<stmt>", parent: 0, isNT: true }, { id: 3, label: "end", parent: 0, isNT: false }], rule:
+            while(queue.length) {
+                const add: [{ id: 4, label: "<var>", parent: 2, isNT: true }, { id: 5, label: "=", parent: 2, isNT: false }, { id: 6, label: "<exp>", parent: 2, isNT: true }], rule: "<stmt> → <var> = <exp>"
             },
-            {
-                title: "A = B * C",
-                steps: [
-                    { nodes: [{ id: 0, label: "<program>", x: 450, y: 40, parent: -1, isNT: true }] },
-                    {
-                        nodes: [
-                            { id: 0, label: "<program>", x: 450, y: 40, parent: -1, isNT: true },
-                            { id: 1, label: "begin", x: 180, y: 110, parent: 0, isNT: false },
-                            { id: 2, label: "<stmt>", x: 450, y: 110, parent: 0, isNT: true },
-                            { id: 3, label: "end", x: 720, y: 110, parent: 0, isNT: false },
-                        ], rule: "<program> → begin <stmt> end"
-                    },
-                    {
-                        nodes: [
-                            { id: 0, label: "<program>", x: 450, y: 40, parent: -1, isNT: true },
-                            { id: 1, label: "begin", x: 180, y: 110, parent: 0, isNT: false },
-                            { id: 2, label: "<stmt>", x: 450, y: 110, parent: 0, isNT: true },
-                            { id: 3, label: "end", x: 720, y: 110, parent: 0, isNT: false },
-                            { id: 4, label: "<var>", x: 300, y: 185, parent: 2, isNT: true },
-                            { id: 5, label: "=", x: 450, y: 185, parent: 2, isNT: false },
-                            { id: 6, label: "<exp>", x: 600, y: 185, parent: 2, isNT: true },
-                        ], rule: "<stmt> → <var> = <exp>"
-                    },
-                    {
-                        nodes: [
-                            { id: 0, label: "<program>", x: 450, y: 40, parent: -1, isNT: true },
-                            { id: 1, label: "begin", x: 180, y: 110, parent: 0, isNT: false },
-                            { id: 2, label: "<stmt>", x: 450, y: 110, parent: 0, isNT: true },
-                            { id: 3, label: "end", x: 720, y: 110, parent: 0, isNT: false },
-                            { id: 4, label: "<var>", x: 300, y: 185, parent: 2, isNT: true },
-                            { id: 5, label: "=", x: 450, y: 185, parent: 2, isNT: false },
-                            { id: 6, label: "<exp>", x: 600, y: 185, parent: 2, isNT: true },
-                            { id: 7, label: "A", x: 300, y: 260, parent: 4, isNT: false },
-                        ], rule: "<var> → A"
-                    },
-                    {
-                        nodes: [
-                            { id: 0, label: "<program>", x: 450, y: 40, parent: -1, isNT: true },
-                            { id: 1, label: "begin", x: 180, y: 110, parent: 0, isNT: false },
-                            { id: 2, label: "<stmt>", x: 450, y: 110, parent: 0, isNT: true },
-                            { id: 3, label: "end", x: 720, y: 110, parent: 0, isNT: false },
-                            { id: 4, label: "<var>", x: 300, y: 185, parent: 2, isNT: true },
-                            { id: 5, label: "=", x: 450, y: 185, parent: 2, isNT: false },
-                            { id: 6, label: "<exp>", x: 600, y: 185, parent: 2, isNT: true },
-                            { id: 7, label: "A", x: 300, y: 260, parent: 4, isNT: false },
-                            { id: 8, label: "<var>", x: 510, y: 260, parent: 6, isNT: true },
-                            { id: 9, label: "*", x: 620, y: 260, parent: 6, isNT: false },
-                            { id: 10, label: "<exp>", x: 730, y: 260, parent: 6, isNT: true },
-                        ], rule: "<exp> → <var> * <exp>"
-                    },
-                    {
-                        nodes: [
-                            { id: 0, label: "<program>", x: 450, y: 40, parent: -1, isNT: true },
-                            { id: 1, label: "begin", x: 180, y: 110, parent: 0, isNT: false },
-                            { id: 2, label: "<stmt>", x: 450, y: 110, parent: 0, isNT: true },
-                            { id: 3, label: "end", x: 720, y: 110, parent: 0, isNT: false },
-                            { id: 4, label: "<var>", x: 300, y: 185, parent: 2, isNT: true },
-                            { id: 5, label: "=", x: 450, y: 185, parent: 2, isNT: false },
-                            { id: 6, label: "<exp>", x: 600, y: 185, parent: 2, isNT: true },
-                            { id: 7, label: "A", x: 300, y: 260, parent: 4, isNT: false },
-                            { id: 8, label: "<var>", x: 510, y: 260, parent: 6, isNT: true },
-                            { id: 9, label: "*", x: 620, y: 260, parent: 6, isNT: false },
-                            { id: 10, label: "<exp>", x: 730, y: 260, parent: 6, isNT: true },
-                            { id: 11, label: "B", x: 510, y: 335, parent: 8, isNT: false },
-                        ], rule: "<var> → B"
-                    },
-                    {
-                        nodes: [
-                            { id: 0, label: "<program>", x: 450, y: 40, parent: -1, isNT: true },
-                            { id: 1, label: "begin", x: 180, y: 110, parent: 0, isNT: false },
-                            { id: 2, label: "<stmt>", x: 450, y: 110, parent: 0, isNT: true },
-                            { id: 3, label: "end", x: 720, y: 110, parent: 0, isNT: false },
-                            { id: 4, label: "<var>", x: 300, y: 185, parent: 2, isNT: true },
-                            { id: 5, label: "=", x: 450, y: 185, parent: 2, isNT: false },
-                            { id: 6, label: "<exp>", x: 600, y: 185, parent: 2, isNT: true },
-                            { id: 7, label: "A", x: 300, y: 260, parent: 4, isNT: false },
-                            { id: 8, label: "<var>", x: 510, y: 260, parent: 6, isNT: true },
-                            { id: 9, label: "*", x: 620, y: 260, parent: 6, isNT: false },
-                            { id: 10, label: "<exp>", x: 730, y: 260, parent: 6, isNT: true },
-                            { id: 11, label: "B", x: 510, y: 335, parent: 8, isNT: false },
-                            { id: 12, label: "<var>", x: 730, y: 335, parent: 10, isNT: true },
-                        ], rule: "<exp> → <var>"
-                    },
-                    {
-                        nodes: [
-                            { id: 0, label: "<program>", x: 450, y: 40, parent: -1, isNT: true },
-                            { id: 1, label: "begin", x: 180, y: 110, parent: 0, isNT: false },
-                            { id: 2, label: "<stmt>", x: 450, y: 110, parent: 0, isNT: true },
-                            { id: 3, label: "end", x: 720, y: 110, parent: 0, isNT: false },
-                            { id: 4, label: "<var>", x: 300, y: 185, parent: 2, isNT: true },
-                            { id: 5, label: "=", x: 450, y: 185, parent: 2, isNT: false },
-                            { id: 6, label: "<exp>", x: 600, y: 185, parent: 2, isNT: true },
-                            { id: 7, label: "A", x: 300, y: 260, parent: 4, isNT: false },
-                            { id: 8, label: "<var>", x: 510, y: 260, parent: 6, isNT: true },
-                            { id: 9, label: "*", x: 620, y: 260, parent: 6, isNT: false },
-                            { id: 10, label: "<exp>", x: 730, y: 260, parent: 6, isNT: true },
-                            { id: 11, label: "B", x: 510, y: 335, parent: 8, isNT: false },
-                            { id: 12, label: "<var>", x: 730, y: 335, parent: 10, isNT: true },
-                            { id: 13, label: "C", x: 730, y: 405, parent: 12, isNT: false },
-                        ], rule: "<var> → C — Tree complete! ✅"
-                    },
-                ]
-            }
+            { add: [{ id: 7, label: "A", parent: 4, isNT: false }], rule: "<var> → A" },
+            { add: [{ id: 8, label: "<var>", parent: 6, isNT: true }, { id: 9, label: "*", parent: 6, isNT: false }, { id: 10, label: "<exp>", parent: 6, isNT: true }], rule: "<exp> → <var> * <exp>" },
+            { add: [{ id: 11, label: "B", parent: 8, isNT: false }], rule: "<var> → B" },
+            { add: [{ id: 12, label: "<var>", parent: 10, isNT: true }], rule: "<exp> → <var>" },
+            { add: [{ id: 13, label: "C", parent: 12, isNT: false }], rule: "<var> → C  ✅" },
+                ]),
+        },
+        {
+            title: "A = B + C ; B = A  (two statements)",
+                steps: buildTreeSteps([
+                    { add: [{ id: 0, label: "<program>", parent: -1, isNT: true }] },
+                    { add: [{ id: 1, label: "begin", parent: 0, isNT: false }, { id: 2, label: "<stmt_list>", parent: 0, isNT: true }, { id: 3, label: "end", parent: 0, isNT: false }], rule: "<program> → begin <stmt_list> end" },
+                    { add: [{ id: 4, label: "<stmt>", parent: 2, isNT: true }, { id: 5, label: ";", parent: 2, isNT: false }, { id: 6, label: "<stmt_list>", parent: 2, isNT: true }], rule: "<stmt_list> → <stmt> ; <stmt_list>" },
+                    { add: [{ id: 7, label: "<var>", parent: 4, isNT: true }, { id: 8, label: "=", parent: 4, isNT: false }, { id: 9, label: "<exp>", parent: 4, isNT: true }], rule: "<stmt> → <var> = <exp>" },
+                    { add: [{ id: 10, label: "A", parent: 7, isNT: false }], rule: "<var> → A" },
+                    { add: [{ id: 11, label: "<var>", parent: 9, isNT: true }, { id: 12, label: "+", parent: 9, isNT: false }, { id: 13, label: "<var>", parent: 9, isNT: true }], rule: "<exp> → <var> + <var>" },
+                    { add: [{ id: 14, label: "B", parent: 11, isNT: false }], rule: "<var> → B" },
+                    { add: [{ id: 15, label: "C", parent: 13, isNT: false }], rule: "<var> → C  [1st stmt done!]" },
+                    { add: [{ id: 16, label: "<stmt>", parent: 6, isNT: true }], rule: "<stmt_list> → <stmt>" },
+                    { add: [{ id: 17, label: "<var>", parent: 16, isNT: true }, { id: 18, label: "=", parent: 16, isNT: false }, { id: 19, label: "<exp>", parent: 16, isNT: true }], rule: "<stmt> → <var> = <exp>" },
+                    { add: [{ id: 20, label: "B", parent: 17, isNT: false }], rule: "<var> → B" },
+                    { add: [{ id: 21, label: "<var>", parent: 19, isNT: true }], rule: "<exp> → <var>" },
+                    { add: [{ id: 22, label: "A", parent: 21, isNT: false }], rule: "<var> → A  ✅" },
+                ]),
+            },
         ];
+
+        // placeholder so old reference doesn't break — real data replaced above
+        // (A = B * C stub replaced inline above)
+
 
         function drawTree(step) {
             const canvas = document.getElementById('treeCanvas');
             const ctx = canvas.getContext('2d');
-            const dpr = window.devicePixelRatio || 1;
-            // scale for HiDPI
             ctx.clearRect(0, 0, canvas.width, canvas.height);
 
             const treeData = TREE_EXAMPLES[currentTreeExample];
             if (!treeData || !treeData.steps[step]) return;
 
-            const nodes = treeData.steps[step].nodes;
+            // Auto-layout: compute positions from parent links
+            const laidOut = autoLayoutNodes(treeData.steps[step].nodes, canvas.width, canvas.height);
             const nodeMap = {};
-            nodes.forEach(n => nodeMap[n.id] = n);
+            laidOut.forEach(n => nodeMap[n.id] = n);
 
-            // Draw edges first
+            // Draw edges
             ctx.lineWidth = 1.5;
-            nodes.forEach(n => {
+            laidOut.forEach(n => {
                 if (n.parent >= 0 && nodeMap[n.parent]) {
                     const p = nodeMap[n.parent];
-                    ctx.strokeStyle = 'rgba(100,110,140,0.5)';
+                    ctx.strokeStyle = 'rgba(100,110,140,0.45)';
                     ctx.beginPath();
-                    ctx.moveTo(p.x, p.y + 16);
-                    ctx.lineTo(n.x, n.y - 16);
+                    ctx.moveTo(p.x, p.y + 15);
+                    ctx.lineTo(n.x, n.y - 15);
                     ctx.stroke();
                 }
             });
 
-            // Draw nodes
-            nodes.forEach((n, i) => {
-                const isLast = i === nodes.length - 1;
+            // Draw nodes — newest node gets orange highlight
+            const newestId = laidOut[laidOut.length - 1].id;
+            laidOut.forEach(n => {
+                const isNew = n.id === newestId;
+                ctx.font = 'bold 12px Consolas, monospace';
                 const pad = 10;
-                ctx.font = 'bold 13px Consolas, monospace';
-                const w = ctx.measureText(n.label).width + pad * 2;
-                const h = 32;
+                const w = Math.max(ctx.measureText(n.label).width + pad * 2, 28);
+                const h = 28;
                 const x = n.x - w / 2, y = n.y - h / 2;
-
                 if (n.isNT) {
-                    ctx.fillStyle = isLast ? 'rgba(247,151,22,0.2)' : 'rgba(124,106,247,0.15)';
-                    ctx.strokeStyle = isLast ? '#f97316' : '#7c6af7';
+                    ctx.fillStyle = isNew ? 'rgba(247,151,22,0.22)' : 'rgba(124,106,247,0.14)';
+                    ctx.strokeStyle = isNew ? '#f97316' : '#7c6af7';
                 } else {
                     ctx.fillStyle = 'rgba(74,222,128,0.1)';
-                    ctx.strokeStyle = '#4ade80';
+                    ctx.strokeStyle = isNew ? '#f97316' : '#4ade80';
                 }
-                ctx.lineWidth = isLast ? 2 : 1.5;
+                ctx.lineWidth = isNew ? 2 : 1.5;
                 ctx.beginPath();
-                ctx.roundRect(x, y, w, h, 6);
+                ctx.roundRect(x, y, w, h, 5);
                 ctx.fill(); ctx.stroke();
-
-                ctx.fillStyle = n.isNT ? (isLast ? '#f97316' : '#a78bfa') : '#4ade80';
-                ctx.font = 'bold 13px Consolas, monospace';
+                ctx.fillStyle = n.isNT ? (isNew ? '#f97316' : '#a78bfa') : (isNew ? '#f97316' : '#4ade80')
+                ctx.font = 'bold 12px Consolas, monospace';
+                const pad = 10;
+                const w = Math.max(ctx.measureText(n.label).width + pad * 2, 28);
+                const h = 28;
+                const x = n.x - w / 2, y = n.y - h / 2;
+                if (n.isNT) {
+                    ctx.fillStyle = isNew ? 'rgba(247,151,22,0.22)' : 'rgba(124,106,247,0.14)';
+                    ctx.strokeStyle = isNew ? '#f97316' : '#7c6af7';
+                } else {
+                    ctx.fillStyle = 'rgba(74,222,128,0.1)';
+                    ctx.strokeStyle = isNew ? '#f97316' : '#4ade80';
+                }
+                ctx.lineWidth = isNew ? 2 : 1.5;
+                ctx.beginPath();
+                ctx.roundRect(x, y, w, h, 5);
+                ctx.fill(); ctx.stroke();
+                ctx.fillStyle = n.isNT ? (isNew ? '#f97316' : '#a78bfa') : (isNew ? '#f97316' : '#4ade80');
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
                 ctx.fillText(n.label, n.x, n.y);
